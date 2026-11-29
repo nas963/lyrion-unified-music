@@ -67,7 +67,7 @@
 		<style>
 			.umDialog{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}
 			.umDialog[hidden]{display:none}
-			.umDialogBox{background:Canvas;color:CanvasText;border-radius:6px;padding:16px;width:min(900px,100%);max-height:100%;overflow:auto;box-sizing:border-box;display:flex;flex-direction:column;gap:10px}
+			.umDialogBox{background:Canvas;color:CanvasText;border:1px solid rgba(128,128,128,.5);border-radius:6px;padding:16px;width:min(900px,100%);max-height:100%;overflow:auto;box-sizing:border-box;display:flex;flex-direction:column;gap:10px}
 			.umDialogTitle{font-weight:bold;font-size:1.1em}
 			#umPromptText{width:100%;box-sizing:border-box;font-family:monospace;font-size:13px;line-height:1.4;resize:vertical}
 			.umDialogHelp{font-size:.85em;opacity:.8;line-height:1.5}
@@ -80,6 +80,14 @@
 			var original = document.getElementById("umPromptDefault").value;
 			var dialog = document.getElementById("umPromptDialog");
 			var text = document.getElementById("umPromptText");
+
+			// Prozor preuzima boje stranice (Lyrion i Material imaju i tamne teme).
+			var page = getComputedStyle(document.body);
+			var box = dialog.querySelector(".umDialogBox");
+			if (page.backgroundColor && !/^(transparent|rgba\(.*,\s*0\))$/.test(page.backgroundColor)) {
+				box.style.background = page.backgroundColor;
+				box.style.color = page.color;
+			}
 
 			function close() {
 				dialog.hidden = true;

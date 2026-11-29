@@ -7,6 +7,7 @@ use base qw(Slim::Web::Settings);
 use Slim::Utils::Prefs;
 
 use Plugins::UnifiedMusic::Mix::Config;
+use Plugins::UnifiedMusic::Mix::Prompt;
 use Plugins::UnifiedMusic::Search;
 
 my $prefs = preferences('plugin.unifiedmusic');
@@ -36,6 +37,7 @@ sub _save {
 		timeZone      => $params->{umTimeZone},
 		anthropicKey  => length($params->{umAnthropicKey} // '') ? $params->{umAnthropicKey} : $prefs->get('anthropicKey'),
 		openaiKey     => length($params->{umOpenaiKey} // '') ? $params->{umOpenaiKey} : $prefs->get('openaiKey'),
+		mixPrompt     => Plugins::UnifiedMusic::Mix::Prompt::custom_template($params->{umMixPrompt}),
 	);
 
 	my $checked = Plugins::UnifiedMusic::Mix::Config::validate(\%input);
@@ -44,7 +46,7 @@ sub _save {
 		return;
 	}
 
-	$prefs->set($_, $checked->{config}{$_}) for qw(primarySource categories trackCount model runTime timeZone anthropicKey openaiKey);
+	$prefs->set($_, $checked->{config}{$_}) for qw(primarySource categories trackCount model runTime timeZone anthropicKey openaiKey mixPrompt);
 	require Plugins::UnifiedMusic::Plugin;
 	Plugins::UnifiedMusic::Plugin::rename_category(@$_) for @{ Plugins::UnifiedMusic::Mix::Config::category_renames($params) };
 	Plugins::UnifiedMusic::Plugin::reschedule();
@@ -57,7 +59,7 @@ sub handler {
 		_save($params);
 	}
 
-	my $stored = { map { $_ => $prefs->get($_) } qw(primarySource trackCount model runTime timeZone anthropicKey openaiKey) };
+	my $stored = { map { $_ => $prefs->get($_) } qw(primarySource trackCount model runTime timeZone anthropicKey openaiKey mixPrompt) };
 	my $categories = [map { { %$_, original => $_->{name} } } @{ $prefs->get('categories') || [] }];
 
 	# Posle neuspelog cuvanja prikazuje se ono sto je korisnik uneo.
@@ -67,6 +69,7 @@ sub handler {
 		$stored->{model} = $params->{umModel};
 		$stored->{runTime} = $params->{umRunTime};
 		$stored->{timeZone} = $params->{umTimeZone};
+		$stored->{mixPrompt} = Plugins::UnifiedMusic::Mix::Prompt::custom_template($params->{umMixPrompt});
 		$categories = Plugins::UnifiedMusic::Mix::Config::categories_from_form($params);
 	}
 
@@ -80,6 +83,10 @@ sub handler {
 		(map { { name => '', genres => '', active => 1, original => '' } } 1 .. $EXTRA_ROWS),
 	];
 	$params->{umCategoryRows} = $#{ $params->{umCategories} };
+	$params->{umPromptDefault} = Plugins::UnifiedMusic::Mix::Prompt::default_template();
+	$params->{umPrompt} = length($stored->{mixPrompt} // '') ? $stored->{mixPrompt} : $params->{umPromptDefault};
+	$params->{umPromptCustom} = length($stored->{mixPrompt} // '') ? 1 : 0;
+	$params->{umPlaceholders} = Plugins::UnifiedMusic::Mix::Prompt::placeholders();
 	delete $stored->{$_} for qw(anthropicKey openaiKey);
 
 	return $class->SUPER::handler($client, $params, @rest);

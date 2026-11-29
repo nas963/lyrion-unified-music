@@ -42,6 +42,82 @@
 		<input type="password" class="stdedit" name="umOpenaiKey" value="" size="50" autocomplete="off" placeholder="[% IF umHasOpenai %]Saved[% END %]">
 	[% END %]
 
+	[% WRAPPER setting title="PLUGIN_UNIFIEDMUSIC_PROMPT" desc="PLUGIN_UNIFIEDMUSIC_PROMPT_DESC" %]
+		<textarea name="umMixPrompt" id="umMixPrompt" hidden>[% umPrompt | html %]</textarea>
+		<textarea id="umPromptDefault" hidden>[% umPromptDefault | html %]</textarea>
+		<input type="button" class="stdclick" id="umPromptEdit" value="Edit prompt">
+		<span id="umPromptState">[% IF umPromptCustom %]Custom prompt[% ELSE %]Default prompt[% END %]</span>
+		<div id="umPromptDialog" class="umDialog" hidden>
+			<div class="umDialogBox" role="dialog" aria-modal="true" aria-labelledby="umPromptTitle">
+				<div id="umPromptTitle" class="umDialogTitle">AI prompt</div>
+				<textarea id="umPromptText" rows="20" spellcheck="false"></textarea>
+				<div class="umDialogHelp">
+					Placeholders, filled in for each category:
+					[% FOREACH placeholder = umPlaceholders %]<br><code>{[% placeholder.name %]}</code> &ndash; [% placeholder.desc | html %][% END %]
+					<br>The answer format (artist, title, composer, minutes) is set by the plugin and cannot be changed here.
+				</div>
+				<div class="umDialogButtons">
+					<input type="button" class="stdclick" id="umPromptDefaultButton" value="Default">
+					<span class="umDialogSpacer"></span>
+					<input type="button" class="stdclick" id="umPromptCancel" value="Cancel">
+					<input type="button" class="stdclick" id="umPromptSave" value="Save">
+				</div>
+			</div>
+		</div>
+		<style>
+			.umDialog{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+			.umDialog[hidden]{display:none}
+			.umDialogBox{background:Canvas;color:CanvasText;border-radius:6px;padding:16px;width:min(900px,100%);max-height:100%;overflow:auto;box-sizing:border-box;display:flex;flex-direction:column;gap:10px}
+			.umDialogTitle{font-weight:bold;font-size:1.1em}
+			#umPromptText{width:100%;box-sizing:border-box;font-family:monospace;font-size:13px;line-height:1.4;resize:vertical}
+			.umDialogHelp{font-size:.85em;opacity:.8;line-height:1.5}
+			.umDialogButtons{display:flex;gap:8px;align-items:center}
+			.umDialogSpacer{flex:1}
+		</style>
+		<script>
+		(function () {
+			var stored = document.getElementById("umMixPrompt");
+			var original = document.getElementById("umPromptDefault").value;
+			var dialog = document.getElementById("umPromptDialog");
+			var text = document.getElementById("umPromptText");
+
+			function close() {
+				dialog.hidden = true;
+				document.getElementById("umPromptEdit").focus();
+			}
+
+			document.getElementById("umPromptEdit").addEventListener("click", function () {
+				text.value = stored.value;
+				dialog.hidden = false;
+				text.focus();
+				text.setSelectionRange(0, 0);
+				text.scrollTop = 0;
+			});
+			document.getElementById("umPromptCancel").addEventListener("click", close);
+			document.getElementById("umPromptDefaultButton").addEventListener("click", function () {
+				text.value = original;
+				text.focus();
+			});
+			document.getElementById("umPromptSave").addEventListener("click", function () {
+				stored.value = text.value;
+				dialog.hidden = true;
+				// Cuva se cela stranica, kao dugmetom za cuvanje podesavanja.
+				var save = document.getElementById("saveSettings");
+				if (save) {
+					save.click();
+				} else {
+					stored.form.submit();
+				}
+			});
+			dialog.addEventListener("keydown", function (event) {
+				if (event.key === "Escape") {
+					close();
+				}
+			});
+		})();
+		</script>
+	[% END %]
+
 	[% WRAPPER setting title="PLUGIN_UNIFIEDMUSIC_RUN_TIME" desc="PLUGIN_UNIFIEDMUSIC_RUN_TIME_DESC" %]
 		<input type="time" class="stdedit" name="umRunTime" value="[% um.runTime | html %]">
 		<input type="text" class="stdedit" name="umTimeZone" value="[% um.timeZone | html %]" size="24">

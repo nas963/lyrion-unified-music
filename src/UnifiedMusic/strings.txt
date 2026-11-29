@@ -14,7 +14,7 @@ PLUGIN_UNIFIEDMUSIC_CATEGORIES
 	EN	Daily mix categories
 
 PLUGIN_UNIFIEDMUSIC_CATEGORIES_DESC
-	EN	Only ticked categories are created. Enter a name and the genres: search your library genres and tick them, or press Enter to add another genre. An entry such as "Like Casta diva, Norma, Bellini" asks for recordings similar to that one. Clear a name to delete a category.
+	EN	Only ticked categories are created. Enter a name and the genres: search your library genres and tick them, or press Enter to add another genre. An entry starting with "Like" asks for music similar to a recording, an artist or a style, for example "Like Frank Zappa" or "Like Casta diva, Norma, Bellini". Clear a name to delete a category.
 
 PLUGIN_UNIFIEDMUSIC_TRACK_COUNT
 	EN	Tracks per mix
@@ -36,6 +36,12 @@ PLUGIN_UNIFIEDMUSIC_OPENAI_KEY
 
 PLUGIN_UNIFIEDMUSIC_KEY_DESC
 	EN	Stored as plain text on the server. Leave empty to keep the saved key.
+
+PLUGIN_UNIFIEDMUSIC_PROMPT
+	EN	AI prompt
+
+PLUGIN_UNIFIEDMUSIC_PROMPT_DESC
+	EN	The request sent to the AI model for each category. Edit prompt opens it for editing; Default restores the prompt that came with the plugin. A default prompt follows plugin updates, an edited one stays as you saved it.
 
 PLUGIN_UNIFIEDMUSIC_RUN_TIME
 	EN	Nightly run time

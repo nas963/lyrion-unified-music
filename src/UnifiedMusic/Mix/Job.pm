@@ -39,7 +39,7 @@ sub run {
 
 		my $name = $category->{name};
 		my $count = $config->{trackCount};
-		my $first = Plugins::UnifiedMusic::Mix::Prompt::build({ category => $category, count => $count, rng => $rng });
+		my $first = Plugins::UnifiedMusic::Mix::Prompt::build({ category => $category, count => $count, rng => $rng, template => $config->{mixPrompt} });
 		my (@suggestions, %known);
 		my $rounds = 0;
 

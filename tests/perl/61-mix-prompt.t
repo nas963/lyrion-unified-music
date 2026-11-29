@@ -16,13 +16,13 @@ my $category = { name => 'Jazz', genres => ['Bebop', 'Cool Jazz', 'Fusion'] };
 	like $p->{user}, qr/Bebop/, 'izabrani zanr';
 	like $p->{user}, qr/\b19\d0s|\b20\d0s/, 'decenija';
 	like $p->{user}, qr/well-known/i, 'odnos poznatih i manje poznatih';
-	like $p->{system}, qr/real/i, 'trazi stvarne pesme';
-	like $p->{system}, qr/invent/i, 'zabranjuje izmisljanje';
-	like $p->{system}, qr/more than two recordings by the same artist/i, 'najvise dve pesme po izvodjacu';
-	like $p->{system}, qr/same album/i, 'bez dve pesme sa istog albuma';
-	like $p->{system}, qr/never a whole album/i, 'bez celih albuma';
+	like $p->{user}, qr/real/i, 'trazi stvarne pesme';
+	like $p->{user}, qr/invent/i, 'zabranjuje izmisljanje';
+	like $p->{user}, qr/more than two recordings by the same artist/i, 'najvise dve pesme po izvodjacu';
+	like $p->{user}, qr/same album/i, 'bez dve pesme sa istog albuma';
+	like $p->{user}, qr/never a whole album/i, 'bez celih albuma';
 	like $p->{user}, qr/record label/i, 'izdavacka kuca';
-	like $p->{system}, qr/minutes/i, 'trazi trajanje';
+	like $p->{user}, qr/minutes/i, 'trazi trajanje';
 	like $p->{user}, qr/at least 45 different artists/, 'najmanji broj izvodjaca';
 }
 
@@ -52,14 +52,47 @@ isnt build({ category => $category, count => 30, rng => sub { 0 } })->{user},
 	my $only = build({ category => { name => 'Diva', genres => ['Like Ebben? Ne andro lontana, La Wally, Catalani'] }, count => 30, rng => sub { 0 } });
 	unlike $only->{user}, qr/Allowed genres/, 'samo Like: bez liste zanrova';
 	like $only->{user}, qr/All recordings must be similar to: "Ebben\? Ne andro lontana, La Wally, Catalani"/, 'samo Like: sve slicno referenci';
-	like $only->{user}, qr/Do not suggest the reference/, 'bez same reference';
+	like $only->{user}, qr/Do not suggest a referenced recording itself/, 'bez same reference';
+
+	my $artist = build({ category => { name => 'Zappa', genres => ['Like Frank Zappa'] }, count => 30, rng => sub { 0 } });
+	like $artist->{user}, qr/similar to: "Frank Zappa"/, 'Like izvodjac';
+	like $artist->{user}, qr/an artist or a band/, 'referenca moze biti izvodjac';
+	like $artist->{user}, qr/most recordings\nmust be by other artists/, 'vecina od drugih izvodjaca';
 	like $only->{user}, qr/Emphasis for today: more recordings close to "Ebben/, 'naglasak na referenci';
-	like $only->{system}, qr/composer/i, 'trazi kompozitora';
+	like $only->{user}, qr/composer/i, 'trazi kompozitora';
 
 	my $mixed = build({ category => { name => 'Opera', genres => ['Opera', 'like Casta diva'] }, count => 30, rng => sub { 0 } });
 	like $mixed->{user}, qr/Allowed genres: Opera\.\n/, 'mesano: samo pravi zanrovi u listi';
 	like $mixed->{user}, qr/Also include recordings similar to: "Casta diva"/, 'mesano: i slicne referenci';
 	like $mixed->{user}, qr/Emphasis for today: more Opera,/, 'mesano: naglasak na zanru';
+}
+
+{
+	*template = \&Plugins::UnifiedMusic::Mix::Prompt::default_template;
+	*custom = \&Plugins::UnifiedMusic::Mix::Prompt::custom_template;
+	my $args = { category => { name => 'Jazz', genres => ['Bebop'] }, count => 10, rng => sub { 0 } };
+
+	is build({ %$args, template => '' })->{user}, build($args)->{user}, 'prazan sablon je podrazumevani';
+	is build({ %$args, template => template() })->{user}, build($args)->{user}, 'podrazumevani sablon daje isti zahtev';
+	unlike build($args)->{user}, qr/\{\w+\}/, 'sve oznake popunjene';
+	like build($args)->{user}, qr/Allowed genres: Bebop\.\nAn entry/, 'bez praznog reda za praznu oznaku';
+	like build($args)->{user}, qr/the list\.\n\nSuggest 30/, 'namerni prazan red ostaje';
+
+	my $own = build({ %$args, template => "Give me {count} songs for {category}.\r\n{like}\r\n{genres} Today: {emphasis}, {decade}. {unknown}" });
+	is $own->{user}, "Give me 30 songs for Jazz.\nAllowed genres: Bebop. Today: more Bebop, 1950s. {unknown}", 'sopstveni sablon, nepoznata oznaka ostaje';
+	is $own->{requested}, 30, 'sopstveni sablon: broj predloga';
+	like $own->{system}, qr/requested list/, 'sistemski deo je fiksan';
+
+	is custom(undef), '', 'cuvanje: nista';
+	is custom(" \r\n "), '', 'cuvanje: prazno';
+	(my $crlf = template()) =~ s/\n/\r\n/g;
+	is custom($crlf), '', 'cuvanje: podrazumevani sa CRLF se ne cuva';
+	is custom("A\r\nB"), "A\nB", 'cuvanje: izmenjen tekst';
+
+	my $names = join ' ', map { $_->{name} } @{ Plugins::UnifiedMusic::Mix::Prompt::placeholders() };
+	for my $name (split ' ', $names) {
+		like template(), qr/\{$name\}/, "podrazumevani sablon koristi {$name}";
+	}
 }
 
 done_testing;

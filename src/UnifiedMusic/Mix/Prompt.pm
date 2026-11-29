@@ -1,6 +1,7 @@
 package Plugins::UnifiedMusic::Mix::Prompt;
 
 # Zahtev za model i dnevni naglasak kategorije. Bez zavisnosti od Lyrion-a.
+# Tekst zahteva je sablon koji korisnik moze da izmeni u podesavanjima; oznake u {} se popunjavaju.
 
 use strict;
 use warnings;
@@ -13,8 +14,11 @@ my @BALANCE = (
 	'mostly lesser-known recordings',
 );
 
-my $SYSTEM = <<'END';
-You recommend music for a personal playlist. Suggest only real, commercially released recordings.
+# Oblik odgovora (artist, title, composer, minutes) odredjuje sema u AI::Common, pa ga sablon ne moze pokvariti.
+my $SYSTEM = 'You recommend music for a personal playlist and answer only with the requested list.';
+
+my $DEFAULT = <<'END';
+Suggest only real, commercially released recordings.
 Never invent an artist or a title. Give the artist name and the recording title exactly as released,
 without album names, track numbers or comments.
 The playlist must be varied: spread the suggestions across many different artists and albums.
@@ -28,7 +32,48 @@ Give composer only for classical music, otherwise an empty string. For classical
 performer and the title names the work and the piece, for example "La Wally: Ebben? Ne andrò lontana";
 never more than two works by the same composer.
 Do not group recordings by artist; mix the artists throughout the list.
+
+Suggest {count} different recordings for the category "{category}".
+{genres}
+{like}
+An entry that is a record label (for example ECM, Blue Note or Deutsche Grammophon) means recordings
+released on that label, in its typical sound; treat the category name the same way.
+Use at least {artists} different artists, at most two recordings per artist, each from a different album.
+Emphasis for today: {emphasis}, recordings from the {decade} where that fits, {balance}.
 END
+
+# Oznake koje sablon moze da koristi, sa opisom za stranicu podesavanja.
+my @PLACEHOLDERS = (
+	[count    => 'number of suggestions requested (three times the tracks per mix)'],
+	[category => 'category name'],
+	[genres   => '"Allowed genres: ..." line, empty when the category has only "Like" entries'],
+	[like     => 'instructions for "Like" entries, empty when there are none'],
+	[artists  => 'minimum number of different artists'],
+	[emphasis => 'today\'s emphasis: one genre or "Like" entry, chosen at random'],
+	[decade   => 'a decade chosen at random, for example 1970s'],
+	[balance  => 'share of well-known and lesser-known recordings, chosen at random'],
+);
+
+sub default_template {
+	return $DEFAULT;
+}
+
+sub placeholders {
+	return [map { { name => $_->[0], desc => $_->[1] } } @PLACEHOLDERS];
+}
+
+# Prazan ili podrazumevani tekst se ne cuva, pa nova verzija plugina donosi i nov podrazumevani zahtev.
+sub custom_template {
+	my ($text) = @_;
+
+	return '' unless defined $text;
+	$text =~ s/\r\n?/\n/g;
+	return '' unless $text =~ /\S/;
+	(my $plain = $text) =~ s/\s+/ /g;
+	(my $default = $DEFAULT) =~ s/\s+/ /g;
+	s/^ | $//g for $plain, $default;
+	return $plain eq $default ? '' : $text;
+}
 
 sub build {
 	my ($args) = @_;
@@ -45,21 +90,35 @@ sub build {
 		if (defined $reference) { push @like, $reference } else { push @plain, $entry }
 	}
 
-	my $artists = int($requested / 2);
-	my $user = "Suggest $requested different recordings for the category \"$category->{name}\".\n";
-	$user .= 'Allowed genres: ' . join(', ', @plain) . ".\n" if @plain;
+	my $like = '';
 	if (@like) {
-		$user .= (@plain ? 'Also include recordings similar to' : 'All recordings must be similar to') . ': '
+		$like = (@plain ? 'Also include recordings similar to' : 'All recordings must be similar to') . ': '
 			. join('; ', map { "\"$_\"" } @like) . ".\n"
+			. "A reference can be a recording, a work, an album, an artist or a band, or a style.\n"
 			. "Similar means close in style, mood, period, form and instrumentation, by various artists or composers.\n"
-			. "Do not suggest the reference recordings themselves.\n";
+			. "Do not suggest a referenced recording itself; a referenced artist may appear, but most recordings\n"
+			. "must be by other artists.";
 	}
 	my $reference = like_reference($genre);
-	my $more = defined $reference ? "more recordings close to \"$reference\"" : "more $genre";
-	$user .= "An entry that is a record label (for example ECM, Blue Note or Deutsche Grammophon) means recordings\n"
-		. "released on that label, in its typical sound; treat the category name the same way.\n"
-		. "Use at least $artists different artists, at most two recordings per artist, each from a different album.\n"
-		. "Emphasis for today: $more, recordings from the $decade where that fits, $balance.";
+	my %value = (
+		count    => $requested,
+		category => $category->{name},
+		genres   => @plain ? 'Allowed genres: ' . join(', ', @plain) . '.' : '',
+		like     => $like,
+		artists  => int($requested / 2),
+		emphasis => defined $reference ? "more recordings close to \"$reference\"" : "more $genre",
+		decade   => $decade,
+		balance  => $balance,
+	);
+
+	my $template = length($args->{template} // '') ? $args->{template} : $DEFAULT;
+	$template =~ s/\r\n?/\n/g;
+	# Prazna oznaka sama na svom redu ne ostavlja prazan red.
+	for my $name (grep { !length $value{$_} } keys %value) {
+		$template =~ s/^[ \t]*\{\Q$name\E\}[ \t]*(?:\n|\z)//mg;
+	}
+	(my $user = $template) =~ s/\{(\w+)\}/exists $value{$1} ? $value{$1} : "{$1}"/ge;
+	$user =~ s/^\s+|\s+$//g;
 
 	return { system => $SYSTEM, user => $user, requested => $requested };
 }

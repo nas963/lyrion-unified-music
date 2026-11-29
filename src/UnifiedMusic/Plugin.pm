@@ -161,7 +161,7 @@ sub stored_config {
 
 sub _stored_config {
 	return {
-		map { $_ => $prefs->get($_) } qw(primarySource categories trackCount model anthropicKey openaiKey runTime timeZone)
+		map { $_ => $prefs->get($_) } qw(primarySource categories trackCount model anthropicKey openaiKey runTime timeZone mixPrompt)
 	};
 }
 

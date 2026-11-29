@@ -102,6 +102,9 @@ my $o = 'Plugins::UnifiedMusic::AI::OpenAI';
 is_deeply parse('{"suggestions":[{"artist":"A","title":"T","minutes":3.5},{"artist":"B","title":"U","minutes":0},{"artist":"C","title":"V","minutes":"x"},{"artist":"D","title":"W"}]}'),
 	[{ artist => 'A', title => 'T', minutes => 3.5 }, { artist => 'B', title => 'U' }, { artist => 'C', title => 'V' }, { artist => 'D', title => 'W' }],
 	'trajanje samo kad je pozitivan broj';
-is_deeply Plugins::UnifiedMusic::AI::Common::schema()->{properties}{suggestions}{items}{required}, ['artist', 'title', 'minutes'], 'sema trazi trajanje';
+is_deeply Plugins::UnifiedMusic::AI::Common::schema()->{properties}{suggestions}{items}{required}, ['artist', 'title', 'composer', 'minutes'], 'sema trazi kompozitora i trajanje';
+is_deeply parse('{"suggestions":[{"artist":"Callas","title":"Norma: Casta diva","composer":"Bellini","minutes":6},{"artist":"A","title":"T","composer":" "}]}'),
+	[{ artist => 'Callas', title => 'Norma: Casta diva', composer => 'Bellini', minutes => 6 }, { artist => 'A', title => 'T' }],
+	'kompozitor samo kada nije prazan';
 
 done_testing;

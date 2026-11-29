@@ -11,7 +11,7 @@ use utf8;
 use Exporter qw(import);
 use Plugins::UnifiedMusic::Normalize qw(plain_key title_key artist_key);
 
-our @EXPORT_OK = qw(score best movement_key EXACT THRESHOLD OTHER_PERFORMER);
+our @EXPORT_OK = qw(score best movement_key title_score artist_ok EXACT THRESHOLD OTHER_PERFORMER);
 
 use constant EXACT           => 0.99;
 use constant THRESHOLD       => 0.6;

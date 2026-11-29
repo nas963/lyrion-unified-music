@@ -192,4 +192,38 @@ sub s1 { return { artist => $_[0], title => $_[1] } }
 	is_deeply [map { $_->{url} } @{ $done[0] }], [qw(box1)], 'bez dopune kad je lista puna';
 }
 
+{
+	# Stvarni oblici iz biblioteke: izvodjac je kompozitor, "Various" ili drugi pevac.
+	my %answers = (
+		'Catalani La Wally: Ebben? Ne andrò lontana' => { tracks => [
+			group('Alfredo Catalani - Ebben? Ne andro Lontana (from La Wally)', 'Katherine Jenkins', v('local', 'jenkins', album => 'Living A Dream', duration => 236)),
+			group('La Wally - Ebben? ne andrò lontana', 'Various Artists', v('local', 'callas', album => 'La Divina - Maria Callas (EMI 1992)', duration => 290)),
+			group('Ebben? Ne andro lontana', 'Catalani', v('local', 'cello', album => 'Cello Adagios - CD 1', duration => 186)),
+		] },
+		'Puccini Gianni Schicchi: O mio babbino caro' => { tracks => [
+			group('PUCCINI: O MIO BABBINO CARO (Gianni Schicchi)', 'Various', v('local', 'various', album => 'Best Classics 100 CD3', duration => 129)),
+			group('Giacomo Puccini:Gianni Schicchi-"O mio babbino caro"', 'Juliane Banse,Soprano', v('local', 'banse', album => 'Accuphase 3', duration => 138)),
+		] },
+		'Bellini Norma: Casta diva' => { tracks => [
+			group('Casta diva', 'Various', v('local', 'wrong', album => 'Divas')),
+			group('Norma: Mira, o Norma', 'Bellini', v('local', 'mira', album => 'Norma')),
+		] },
+	);
+	my (@log, @done);
+	resolver(\%answers, \@log)->resolve([
+		{ artist => 'Maria Callas', title => 'La Wally: Ebben? Ne andrò lontana', composer => 'Alfredo Catalani', minutes => 4.8 },
+		{ artist => 'Juliane Banse', title => 'Gianni Schicchi: O mio babbino caro', composer => 'Giacomo Puccini', minutes => 2.3 },
+		{ artist => 'Maria Callas', title => 'Norma: Casta diva', composer => 'Vincenzo Bellini' },
+	], 10, sub { push @done, $_[0] });
+	is_deeply \@log, ['Catalani La Wally: Ebben? Ne andrò lontana', 'Puccini Gianni Schicchi: O mio babbino caro', 'Bellini Norma: Casta diva'],
+		'klasika se trazi po kompozitoru i delu';
+	is_deeply [map { $_->{url} } @{ $done[0] }], [qw(callas banse)], 'klasika: bilo koji izvodjac, prednost trazenom; bez kompozitora nema poklapanja';
+
+	@done = ();
+	my %puccini = map { ("Puccini W$_: Aria" => { tracks => [group("Puccini: W$_ - Aria", 'Various', v('local', "p$_", album => "P$_"))] }) } 1 .. 3;
+	$puccini{'X T'} = { tracks => [group('T', 'X', v('local', 'x'))] };
+	resolver(\%puccini, [])->resolve([(map { { artist => "Singer $_", title => "W$_: Aria", composer => 'Puccini' } } 1 .. 3), s1('X', 'T')], 3, sub { push @done, $_[0] });
+	is_deeply [map { $_->{url} } @{ $done[0] }], [qw(p1 p2 x)], 'najvise dva dela istog kompozitora dok ima drugih';
+}
+
 done_testing;

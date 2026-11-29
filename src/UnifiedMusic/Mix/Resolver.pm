@@ -6,7 +6,8 @@ use strict;
 use warnings;
 use utf8;
 
-use Plugins::UnifiedMusic::Normalize qw(title_key same_artist_key track_key part_title without_part);
+use Plugins::UnifiedMusic::Normalize qw(plain_key title_key same_artist_key track_key part_title without_part);
+use Plugins::UnifiedMusic::Import::Match qw(title_score artist_ok THRESHOLD);
 
 sub new {
 	my ($class, %args) = @_;
@@ -85,6 +86,68 @@ sub _find {
 	return $best;
 }
 
+# Klasika: oznake su neujednacene ("Catalani", "Various", "La Wally, Act I: ...", "PUCCINI: ..."), a za miks
+# vredi svaki izvodjac istog dela. Kompozitor mora da postoji u izvodjacu, naslovu ili albumu,
+# naslov se poredi ceo i samo deo posle dvotacke.
+use constant WORK_MATCH => 0.9;
+
+# Prezime postoji u izvodjacu, naslovu ili albumu, i kad nema razmaka oko znakova ("Giacomo Puccini:Gianni Schicchi").
+sub _mentions {
+	my ($name, $have) = @_;
+
+	my @words = split ' ', plain_key(_spaced($name));
+	return 0 unless @words;
+	my $text = ' ' . plain_key(_spaced(join ' ', grep { defined } @$have{qw(artist title album)})) . ' ';
+	return index($text, " $words[-1] ") >= 0 ? 1 : 0;
+}
+
+sub _spaced {
+	my ($text) = @_;
+	$text //= '';
+	$text =~ s/[^\p{L}\p{N}]+/ /g;
+	return $text;
+}
+
+sub _find_classical {
+	my ($response, $suggestion, $used_albums) = @_;
+
+	my @wanted = ($suggestion->{title});
+	push @wanted, $1 if $suggestion->{title} =~ /:\s*([^:]*\S)\s*$/;
+	my ($best, $best_rank);
+
+	for my $group (@{ $response->{tracks} || [] }) {
+		for my $version (@{ $group->{versions} }) {
+			next unless defined _version_url($version) && ($version->{duration} // 0) <= MAX_SECONDS;
+
+			my %have = (artist => $version->{artist} // $group->{artist}, title => $version->{title} // $group->{title}, album => $version->{album});
+			my $score = 0;
+			for my $want (@wanted) {
+				for my $title ($have{title}, defined $have{album} ? "$have{album} $have{title}" : ()) {
+					my $value = title_score($want, $title);
+					$score = $value if $value > $score;
+				}
+			}
+			next unless $score >= THRESHOLD;
+			# Naziv dela u naslovu ("La Wally - Ebben?...") zamenjuje ime kompozitora koje cesto ne pise.
+			next unless _mentions($suggestion->{composer}, \%have) || title_score($suggestion->{title}, $have{title}) >= WORK_MATCH;
+
+			my $album = _album_key($version->{album});
+			# Svako prihvaceno poklapanje je isto delo, pa prednost ima predlozeni izvodjac,
+			# koji je cesto samo u nazivu albuma ("La Divina - Maria Callas").
+			my $rank = [
+				artist_ok($suggestion->{artist}, $have{artist}) || _mentions($suggestion->{artist}, \%have) ? 0 : 1,
+				-$score,
+				_off_length($version, $suggestion->{minutes}),
+				$used_albums && defined $album && $used_albums->{$album} ? 1 : 0,
+			];
+			next if $best_rank && _compare($best_rank, $rank) <= 0;
+			$best_rank = $rank;
+			$best = { group => $group, version => $version, key => same_artist_key($have{artist}) . "\x1f" . title_key($have{title}) };
+		}
+	}
+	return $best;
+}
+
 sub _compare {
 	my ($left, $right) = @_;
 	for my $index (0 .. $#$left) {
@@ -155,16 +218,23 @@ sub resolve {
 			}
 			my $suggestion = shift @queue;
 			my $key = suggestion_key($suggestion->{artist}, $suggestion->{title});
-			my $artist = _artist_key($suggestion->{artist});
+			# Za klasiku se raznolikost meri kompozitorom, a pretraga po izvodjacu retko nadje snimak.
+			my $composer = $suggestion->{composer};
+			my $artist = _artist_key($composer // $suggestion->{artist});
+			# Iz imena kompozitora samo prezime: lokalna pretraga trazi sve reci, a "Alfredo" cesto ne pise.
+			my ($surname) = defined $composer ? $composer =~ /(\S+)\s*$/ : ();
+			my $term = (defined $surname ? $surname : $suggestion->{artist}) . ' ' . without_part($suggestion->{title});
 			if ($capped && ($per_artist{$artist} // 0) >= MAX_PER_ARTIST) {
 				push @overflow, $suggestion;
 				next;
 			}
 			next if $seen{$key}++;
 
-			$self->{search}->("$suggestion->{artist} " . without_part($suggestion->{title}), sub {
+			$self->{search}->($term, sub {
 				my ($response) = @_;
-				my $found = _find($response, $key, $suggestion->{minutes}, $capped ? \%per_album : undef);
+				my $used = $capped ? \%per_album : undef;
+				my $found = _find($response, $key, $suggestion->{minutes}, $used);
+				$found = _find_classical($response, $suggestion, $used) if !$found && defined $composer;
 				# "Tubular Bells" i "Tubular Bells (Part One)" mogu dati istu pesmu.
 				if ($found && !$taken{ $found->{key} }) {
 					my $album = _album_key($found->{version}{album});

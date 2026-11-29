@@ -14,7 +14,7 @@ PLUGIN_UNIFIEDMUSIC_CATEGORIES
 	EN	Daily mix categories
 
 PLUGIN_UNIFIEDMUSIC_CATEGORIES_DESC
-	EN	Only ticked categories are created. Enter a name and the genres: search your library genres and tick them, or press Enter to add another genre. Clear a name to delete a category.
+	EN	Only ticked categories are created. Enter a name and the genres: search your library genres and tick them, or press Enter to add another genre. An entry such as "Like Casta diva, Norma, Bellini" asks for recordings similar to that one. Clear a name to delete a category.
 
 PLUGIN_UNIFIEDMUSIC_TRACK_COUNT
 	EN	Tracks per mix

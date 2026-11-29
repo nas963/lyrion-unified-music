@@ -42,4 +42,24 @@ isnt build({ category => $category, count => 30, rng => sub { 0 } })->{user},
 	is $m->{requested}, 88, 'dopuna: broj';
 }
 
+{
+	*reference = \&Plugins::UnifiedMusic::Mix::Prompt::like_reference;
+	is reference('Like Ebben? Ne andro lotana  LaVally Alfreda Catalani'), 'Ebben? Ne andro lotana  LaVally Alfreda Catalani', 'Like: referenca';
+	is reference('  like: Casta diva '), 'Casta diva', 'Like: mala slova i dvotacka';
+	is reference('Likeable'), undef, 'Like: samo kao posebna rec';
+	is reference('Jazz'), undef, 'obican zanr';
+
+	my $only = build({ category => { name => 'Diva', genres => ['Like Ebben? Ne andro lontana, La Wally, Catalani'] }, count => 30, rng => sub { 0 } });
+	unlike $only->{user}, qr/Allowed genres/, 'samo Like: bez liste zanrova';
+	like $only->{user}, qr/All recordings must be similar to: "Ebben\? Ne andro lontana, La Wally, Catalani"/, 'samo Like: sve slicno referenci';
+	like $only->{user}, qr/Do not suggest the reference/, 'bez same reference';
+	like $only->{user}, qr/Emphasis for today: more recordings close to "Ebben/, 'naglasak na referenci';
+	like $only->{system}, qr/composer/i, 'trazi kompozitora';
+
+	my $mixed = build({ category => { name => 'Opera', genres => ['Opera', 'like Casta diva'] }, count => 30, rng => sub { 0 } });
+	like $mixed->{user}, qr/Allowed genres: Opera\.\n/, 'mesano: samo pravi zanrovi u listi';
+	like $mixed->{user}, qr/Also include recordings similar to: "Casta diva"/, 'mesano: i slicne referenci';
+	like $mixed->{user}, qr/Emphasis for today: more Opera,/, 'mesano: naglasak na zanru';
+}
+
 done_testing;

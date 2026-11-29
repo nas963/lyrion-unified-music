@@ -26,8 +26,13 @@ sub schema {
 				items => {
 					type => 'object',
 					additionalProperties => JSON::PP::false,
-					required => ['artist', 'title', 'minutes'],
-					properties => { artist => { type => 'string' }, title => { type => 'string' }, minutes => { type => 'number' } },
+					required => ['artist', 'title', 'composer', 'minutes'],
+					properties => {
+						artist   => { type => 'string' },
+						title    => { type => 'string' },
+						composer => { type => 'string' },
+						minutes  => { type => 'number' },
+					},
 				},
 			},
 		},
@@ -61,6 +66,8 @@ sub parse_suggestions {
 		my %suggestion = (artist => $item->{artist}, title => $item->{title});
 		# Uobicajeno trajanje pomaze da se od istoimenih verzija izabere prava.
 		$suggestion{minutes} = $item->{minutes} + 0 if defined $item->{minutes} && $item->{minutes} =~ /^\d+(?:\.\d+)?$/ && $item->{minutes} > 0;
+		# Kompozitor postoji samo za klasiku; po njemu se trazi bilo koji izvodjac istog dela.
+		$suggestion{composer} = $item->{composer} if defined $item->{composer} && !ref $item->{composer} && $item->{composer} =~ /\S/;
 		push @list, \%suggestion;
 	}
 	return \@list;

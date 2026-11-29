@@ -140,4 +140,14 @@ my @two = ({ name => 'Jazz', genres => ['Bebop'] }, { name => 'Rock', genres => 
 	is scalar @{ $adapter->{calls} }, 2, 'dopuna bez novih predloga se ne ponavlja';
 }
 
+{
+	*only = \&Plugins::UnifiedMusic::Mix::Job::classical_only;
+	my @aria = map { { artist => "Singer $_", title => "Opera $_: Aria", composer => "Composer $_" } } 1 .. 28;
+	my @pop = map { { artist => "Pop $_", title => "Song $_" } } 1 .. 20;
+	my $drift = [@aria[0 .. 25], $pop[0], @aria[26, 27], @pop[1 .. 19]];
+	is scalar @{ only($drift, 30) }, 28, 'klasika na pocetku: zabavna pri kraju se odbacuje';
+	is scalar @{ only([@pop, @aria], 30) }, 48, 'mesana lista ostaje cela';
+	is scalar @{ only([@aria[0 .. 5], @pop[0, 1]], 30) }, 8, 'premalo predloga za procenu';
+}
+
 done_testing;

@@ -14,6 +14,21 @@ use constant KEEP_DAYS => 7;
 # Model ponekad vrati mnogo manje predloga nego sto je trazeno; tada se pita jos najvise dva puta.
 use constant TOP_UPS => 2;
 use constant SUGGESTIONS_PER_TRACK => 2;
+# Udeo klasike medju prvim predlozima od kog se ostali (bez kompozitora) odbacuju.
+use constant CLASSICAL_SHARE => 0.8;
+
+# Model posle niza arija ume da skrene u zabavnu muziku (Piaf, Mina), a pretraga takve pesme lako nadje.
+# Vrsta muzike se procenjuje po prvim predlozima, jer skretanje dolazi tek pri kraju liste.
+sub classical_only {
+	my ($suggestions, $head) = @_;
+
+	# Isecak preko kraja bi kroz grep produzio niz praznim clanovima.
+	my $last = $head < @$suggestions ? $head - 1 : $#$suggestions;
+	my @head = @$suggestions[0 .. $last];
+	my $classical = grep { defined $_->{composer} } @head;
+	return $suggestions unless @head >= 10 && $classical >= CLASSICAL_SHARE * @head;
+	return [grep { defined $_->{composer} } @$suggestions];
+}
 
 sub run {
 	my ($args, $done) = @_;
@@ -44,10 +59,13 @@ sub run {
 		my $rounds = 0;
 
 		my $resolve = sub {
-			$resolver->resolve(\@suggestions, $count, sub {
+			my $list = classical_only(\@suggestions, $count);
+			$resolver->resolve($list, $count, sub {
 				my ($tracks) = @_;
+				my $dropped = @suggestions - @$list;
 				$log->("UnifiedMusic: kategorija '$name': " . scalar(@suggestions) . ' predloga'
-					. ($rounds > 1 ? ' (' . ($rounds - 1) . ' dopuna)' : '') . ', ' . scalar(@$tracks) . ' pesama');
+					. ($rounds > 1 ? ' (' . ($rounds - 1) . ' dopuna)' : '')
+					. ($dropped ? ", $dropped van klasike odbaceno" : '') . ', ' . scalar(@$tracks) . ' pesama');
 				if (@$tracks) {
 					if (eval { $store->save({ category => $name, date => $date, model => $config->{model}, tracks => $tracks }); 1 }) {
 						push @ok, $name;

@@ -95,9 +95,15 @@ sub build {
 		$like = (@plain ? 'Also include recordings similar to' : 'All recordings must be similar to') . ': '
 			. join('; ', map { "\"$_\"" } @like) . ".\n"
 			. "A reference can be a recording, a work, an album, an artist or a band, or a style.\n"
-			. "Similar means close in style, mood, period, form and instrumentation, by various artists or composers.\n"
+			. "Similar means the same genre and form, close in style, period and instrumentation, by various artists\n"
+			. "or composers: for an opera aria suggest other opera arias, for a jazz ballad other jazz ballads,\n"
+			. "for a rock band other rock bands. A similar mood alone is not enough.\n"
 			. "Do not suggest a referenced recording itself; a referenced artist may appear, but most recordings\n"
 			. "must be by other artists.";
+		# Bez obicnih zanrova model posle poznatih primera lako skrene u srodno raspolozenje (arija -> kancona).
+		$like .= "\nNever leave that genre to reach the number of recordings: suggest lesser-known pieces and other\n"
+			. "performers of the same genre instead. Today's emphasis below never permits another genre."
+			unless @plain;
 	}
 	my $reference = like_reference($genre);
 	my %value = (

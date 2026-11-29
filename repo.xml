@@ -4,14 +4,14 @@
     <title lang="EN">Unified Music</title>
   </details>
   <plugins>
-    <plugin name="UnifiedMusic" version="1.2.10" minTarget="8.0" maxTarget="*">
+    <plugin name="UnifiedMusic" version="1.2.11" minTarget="8.0" maxTarget="*">
       <title lang="EN">Unified Music</title>
       <desc lang="EN">Unified search and daily mixes across the local library, Qobuz and TIDAL.</desc>
       <creator>nas963</creator>
       <category>musicservices</category>
       <link>https://github.com/nas963/lyrion-unified-music</link>
-      <url>https://github.com/nas963/lyrion-unified-music/releases/download/v1.2.10/UnifiedMusic-1.2.10.zip</url>
-      <sha>b5d43665121434b0c5ba87b28726c39bf58302a1</sha>
+      <url>https://github.com/nas963/lyrion-unified-music/releases/download/v1.2.11/UnifiedMusic-1.2.11.zip</url>
+      <sha>ebcb23234ee0052536bed1ce767de2c0e4400f47</sha>
     </plugin>
   </plugins>
 </extensions>

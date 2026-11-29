@@ -60,11 +60,15 @@ isnt build({ category => $category, count => 30, rng => sub { 0 } })->{user},
 	like $artist->{user}, qr/most recordings\nmust be by other artists/, 'vecina od drugih izvodjaca';
 	like $only->{user}, qr/Emphasis for today: more recordings close to "Ebben/, 'naglasak na referenci';
 	like $only->{user}, qr/composer/i, 'trazi kompozitora';
+	like $only->{user}, qr/for an opera aria suggest other opera arias/, 'Like: isti zanr i oblik';
+	like $only->{user}, qr/Never leave that genre/, 'samo Like: bez skretanja u drugi zanr';
+	like $only->{user}, qr/similar mood alone is not enough/, 'raspolozenje samo nije slicnost';
 
 	my $mixed = build({ category => { name => 'Opera', genres => ['Opera', 'like Casta diva'] }, count => 30, rng => sub { 0 } });
 	like $mixed->{user}, qr/Allowed genres: Opera\.\n/, 'mesano: samo pravi zanrovi u listi';
 	like $mixed->{user}, qr/Also include recordings similar to: "Casta diva"/, 'mesano: i slicne referenci';
 	like $mixed->{user}, qr/Emphasis for today: more Opera,/, 'mesano: naglasak na zanru';
+	unlike $mixed->{user}, qr/Never leave that genre/, 'mesano: obicni zanrovi su dozvoljeni';
 }
 
 {

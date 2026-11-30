@@ -16,6 +16,8 @@ use constant TOP_UPS => 2;
 use constant SUGGESTIONS_PER_TRACK => 2;
 # Udeo klasike medju prvim predlozima od kog se ostali (bez kompozitora) odbacuju.
 use constant CLASSICAL_SHARE => 0.8;
+# Koliko puta se traze novi predlozi kad pretraga nadje premalo pesama.
+use constant SEARCH_TOP_UPS => 2;
 
 # Model posle niza arija ume da skrene u zabavnu muziku (Piaf, Mina), a pretraga takve pesme lako nadje.
 # Vrsta muzike se procenjuje po prvim predlozima, jer skretanje dolazi tek pri kraju liste.
@@ -55,35 +57,30 @@ sub run {
 		my $name = $category->{name};
 		my $count = $config->{trackCount};
 		my $first = Plugins::UnifiedMusic::Mix::Prompt::build({ category => $category, count => $count, rng => $rng, template => $config->{mixPrompt} });
-		my (@suggestions, %known);
-		my $rounds = 0;
+		my (@suggestions, %known, @tracks, %have);
+		my ($rounds, $searches, $dropped, $classical) = (0, 0, 0);
 
-		my $resolve = sub {
-			my $list = classical_only(\@suggestions, $count);
-			$resolver->resolve($list, $count, sub {
-				my ($tracks) = @_;
-				my $dropped = @suggestions - @$list;
-				$log->("UnifiedMusic: kategorija '$name': " . scalar(@suggestions) . ' predloga'
-					. ($rounds > 1 ? ' (' . ($rounds - 1) . ' dopuna)' : '')
-					. ($dropped ? ", $dropped van klasike odbaceno" : '') . ', ' . scalar(@$tracks) . ' pesama');
-				if (@$tracks) {
-					if (eval { $store->save({ category => $name, date => $date, model => $config->{model}, tracks => $tracks }); 1 }) {
-						push @ok, $name;
-					}
-					else {
-						$fail->($name, "Could not save the mix: $@");
-					}
+		my $finish = sub {
+			$log->("UnifiedMusic: kategorija '$name': " . scalar(@suggestions) . ' predloga'
+				. ($rounds > 1 ? ' (' . ($rounds - 1) . ' dopuna)' : '')
+				. ($dropped ? ", $dropped van klasike odbaceno" : '') . ', ' . scalar(@tracks) . ' pesama');
+			if (@tracks) {
+				if (eval { $store->save({ category => $name, date => $date, model => $config->{model}, tracks => [@tracks] }); 1 }) {
+					push @ok, $name;
 				}
 				else {
-					$fail->($name, 'No tracks were found.');
+					$fail->($name, "Could not save the mix: $@");
 				}
-				$next->();
-			});
+			}
+			else {
+				$fail->($name, 'No tracks were found.');
+			}
+			$next->();
 		};
 
-		my $ask;
-		$ask = sub {
-			my ($prompt) = @_;
+		# Zahtev modelu; ponovljiva greska se pokusa jos jednom.
+		my $call = sub {
+			my ($prompt, $done) = @_;
 			$rounds++;
 			my $request = {
 				model   => $config->{model},
@@ -91,30 +88,71 @@ sub run {
 				prompt  => $prompt,
 				no_thinking => 1,
 			};
-			my $on_answer = sub {
+			$adapter->suggest($request, sub {
+				my ($answer) = @_;
+				return $done->($answer) unless $answer && $answer->{error} && $answer->{retryable};
+				$adapter->suggest($request, sub { $done->($_[0] || { error => 'No answer.' }) });
+			});
+		};
+
+		my $add = sub {
+			my ($answer) = @_;
+			my @new = grep { !$known{ Plugins::UnifiedMusic::Mix::Resolver::suggestion_key($_->{artist}, $_->{title}) }++ }
+				@{ $answer->{suggestions} || [] };
+			push @suggestions, @new;
+			return \@new;
+		};
+
+		# Trazi pesme za predloge; ako ih biblioteka i servisi imaju premalo, model daje nove predloge.
+		my $search;
+		$search = sub {
+			my ($batch) = @_;
+			$classical //= classical_only(\@suggestions, $count) != \@suggestions;
+			my $list = $classical ? [grep { defined $_->{composer} } @$batch] : $batch;
+			$dropped += @$batch - @$list;
+			$resolver->resolve($list, $count - @tracks, sub {
+				my ($found) = @_;
+				for my $track (@$found) {
+					last if @tracks >= $count;
+					push @tracks, $track unless $have{ $track->{url} // "$track->{artist}\x1f$track->{title}" }++;
+				}
+				if (@tracks >= $count || $searches >= SEARCH_TOP_UPS) {
+					undef $search;
+					return $finish->();
+				}
+				$searches++;
+				my $missing = ($count - @tracks) * 3;
+				$call->(Plugins::UnifiedMusic::Mix::Prompt::more($first, \@suggestions, $missing), sub {
+					my ($answer) = @_;
+					my $new = $answer->{error} ? [] : $add->($answer);
+					if (!@$new) {
+						undef $search;
+						return $finish->();
+					}
+					$search->($new);
+				});
+			});
+		};
+
+		my $ask;
+		$ask = sub {
+			my ($prompt) = @_;
+			$call->($prompt, sub {
 				my ($answer) = @_;
 				if ($answer->{error}) {
 					# Neuspela dopuna ne kvari ono sto je vec stiglo.
 					undef $ask;
-					return $resolve->() if @suggestions;
+					return $search->([@suggestions]) if @suggestions;
+					undef $search;
 					$fail->($name, $answer->{error});
 					return $next->();
 				}
-				my $before = @suggestions;
-				for my $suggestion (@{ $answer->{suggestions} }) {
-					push @suggestions, $suggestion
-						unless $known{ Plugins::UnifiedMusic::Mix::Resolver::suggestion_key($suggestion->{artist}, $suggestion->{title}) }++;
-				}
-				if (@suggestions < $count * SUGGESTIONS_PER_TRACK && $rounds <= TOP_UPS && @suggestions > $before) {
+				my $new = $add->($answer);
+				if (@suggestions < $count * SUGGESTIONS_PER_TRACK && $rounds <= TOP_UPS && @$new) {
 					return $ask->(Plugins::UnifiedMusic::Mix::Prompt::more($first, \@suggestions, $first->{requested} - @suggestions));
 				}
 				undef $ask;
-				$resolve->();
-			};
-			$adapter->suggest($request, sub {
-				my ($answer) = @_;
-				return $on_answer->($answer) unless $answer->{error} && $answer->{retryable};
-				$adapter->suggest($request, $on_answer);
+				$search->([@suggestions]);
 			});
 		};
 		$ask->($first);

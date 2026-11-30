@@ -15,23 +15,29 @@ package FakeAdapter {
 		my ($s, $req, $done) = @_;
 		push @{ $s->{calls} }, $req;
 		my $next = shift @{ $s->{script} };
-		$done->($next);
+		$done->($next // { error => 'no script', retryable => 0 });
 	}
 }
 package FakeResolver {
 	sub new { my ($c, %a) = @_; bless { %a }, $c }
-	sub resolve { my ($s, $list, $count, $done) = @_; $s->{count} = $count; $s->{list} = [@$list]; $done->($s->{tracks}) }
+	sub resolve {
+		my ($s, $list, $count, $done) = @_;
+		push @{ $s->{lists} }, [@$list];
+		push @{ $s->{counts} }, $count;
+		($s->{count}, $s->{list}) = ($count, [@$list]);
+		$done->($s->{batches} ? shift(@{ $s->{batches} }) // [] : $s->{tracks});
+	}
 }
 package main;
 
 my $SUGGEST = { suggestions => [map { { artist => "A$_", title => 'T' } } 1 .. 60] };
-my $TRACKS = [{ title => 'T', artist => 'A', source => 'local', url => 'u' }];
+my $TRACKS = [map { { title => 'T', artist => "A$_", source => 'local', url => "u$_" } } 1 .. 30];
 
 sub run_job {
 	my (%args) = @_;
 	my $store = FakeStore->new;
 	my $adapter = FakeAdapter->new(script => $args{script});
-	my $resolver = FakeResolver->new(tracks => $args{tracks} // $TRACKS);
+	my $resolver = FakeResolver->new(tracks => $args{tracks} // $TRACKS, batches => $args{batches});
 	my (@done, @logged);
 	Plugins::UnifiedMusic::Mix::Job::run({
 		config   => { categories => $args{categories}, trackCount => 30, model => 'claude-haiku-5-5', anthropicKey => 'k' },
@@ -123,7 +129,7 @@ my @two = ({ name => 'Jazz', genres => ['Bebop'] }, { name => 'Rock', genres => 
 	like $adapter->{calls}[1]{prompt}{user}, qr/suggest 78 more/, 'dopuna trazi ostatak';
 	is $adapter->{calls}[1]{prompt}{system}, $adapter->{calls}[0]{prompt}{system}, 'isti sistemski zahtev';
 	is scalar @{ $resolver->{list} }, 72, 'bez duplikata iz dopune';
-	like $logged->[-1], qr/'Jazz': 72 predloga \(2 dopuna\), 1 pesama/, 'log broja predloga i dopuna';
+	like $logged->[-1], qr/'Jazz': 72 predloga \(2 dopuna\), 30 pesama/, 'log broja predloga i dopuna';
 }
 
 {
@@ -148,6 +154,38 @@ my @two = ({ name => 'Jazz', genres => ['Bebop'] }, { name => 'Rock', genres => 
 	is scalar @{ only($drift, 30) }, 28, 'klasika na pocetku: zabavna pri kraju se odbacuje';
 	is scalar @{ only([@pop, @aria], 30) }, 48, 'mesana lista ostaje cela';
 	is scalar @{ only([@aria[0 .. 5], @pop[0, 1]], 30) }, 8, 'premalo predloga za procenu';
+}
+
+{
+	my @songs = map { { title => 'T', artist => "S$_", source => 'local', url => "s$_" } } 1 .. 40;
+	my $more = { suggestions => [{ artist => 'A1', title => 'T' }, map { { artist => "M$_", title => 'T' } } 1 .. 30] };
+	my $last = { suggestions => [map { { artist => "L$_", title => 'T' } } 1 .. 30] };
+	my ($store, $adapter, $resolver, $done, $logged) = run_job(categories => [$two[0]],
+		script => [$SUGGEST, $more, $last], batches => [[@songs[0 .. 9]], [@songs[5 .. 19]], [@songs[20 .. 39]]]);
+	is scalar @{ $adapter->{calls} }, 3, 'premalo pesama: dve dopune predloga';
+	like $adapter->{calls}[1]{prompt}{user}, qr/suggest 60 more/, 'dopuna trazi tri predloga po pesmi koja nedostaje';
+	is_deeply $resolver->{counts}, [30, 20, 10], 'trazi se samo ono sto nedostaje';
+	is scalar @{ $resolver->{lists}[1] }, 30, 'pretrazuju se samo novi predlozi';
+	is $resolver->{lists}[1][0]{artist}, 'M1', 'vec predlozeni se ne ponavljaju';
+	my @saved = @{ $store->{saved}[0]{tracks} };
+	is scalar @saved, 30, 'pun miks';
+	is_deeply [map { $_->{url} } @saved[0 .. 15]], [map { "s$_" } 1 .. 16], 'bez dvostrukih pesama, redom';
+	like $logged->[-1], qr/'Jazz': 120 predloga \(2 dopuna\), 30 pesama/, 'log';
+}
+
+{
+	my $short = [map { { title => 'T', artist => "S$_", source => 'local', url => "s$_" } } 1 .. 5];
+	my ($store, $adapter) = run_job(categories => [$two[0]], script => [$SUGGEST, $SUGGEST], batches => [$short]);
+	is scalar @{ $adapter->{calls} }, 2, 'dopuna bez novih predloga zavrsava';
+	is scalar @{ $store->{saved}[0]{tracks} }, 5, 'upisuje se ono sto je nadjeno';
+}
+
+{
+	my $short = [map { { title => 'T', artist => "S$_", source => 'local', url => "s$_" } } 1 .. 5];
+	my $aria = { suggestions => [map { { artist => "Singer $_", title => "Opera $_: Aria", composer => "C$_" } } 1 .. 60] };
+	my $mixed = { suggestions => [{ artist => 'Pop', title => 'Song' }, { artist => 'Singer X', title => 'Opera X: Aria', composer => 'CX' }] };
+	my (undef, undef, $resolver) = run_job(categories => [$two[0]], script => [$aria, $mixed], batches => [$short, $short]);
+	is_deeply [map { $_->{artist} } @{ $resolver->{lists}[1] }], ['Singer X'], 'klasika: i u dopuni bez zabavne muzike';
 }
 
 done_testing;

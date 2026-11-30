@@ -2,7 +2,7 @@
 
 Unified search across your local library, Qobuz and TIDAL, daily AI mixes, and playlists imported from text lists (for example Gemini summaries of YouTube videos), for Lyrion Music Server and the standard Material Skin.
 
-<!-- forum -->
+**Discussion and support:** [Lyrion forum thread](https://forums.lyrion.org/forum/user-forums/3rd-party-software/1844539-announce-unified-music-one-search-for-local-qobuz-and-tidal-plus-daily-ai-mixes) · Bug reports: [GitHub issues](https://github.com/nas963/lyrion-unified-music/issues)
 
 ## Unified search
 

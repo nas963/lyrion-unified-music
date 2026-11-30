@@ -39,7 +39,11 @@ Suggest {count} different recordings for the category "{category}".
 An entry that is a record label (for example ECM, Blue Note or Deutsche Grammophon) means recordings
 released on that label, in its typical sound; treat the category name the same way.
 Use at least {artists} different artists, at most two recordings per artist, each from a different album.
-Emphasis for today: {emphasis}, recordings from the {decade} where that fits, {balance}.
+Give all {count} recordings. If you run out of well-known ones, add lesser-known recordings that fit
+the category, never recordings outside it.
+Emphasis for today: {emphasis}, {balance}.
+Prefer recordings from the {decade} if the category has enough of them; otherwise ignore the decade.
+The emphasis only chooses among recordings that fit the category; never add other recordings to follow it.
 END
 
 # Oznake koje sablon moze da koristi, sa opisom za stranicu podesavanja.

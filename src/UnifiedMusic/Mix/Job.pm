@@ -89,6 +89,7 @@ sub run {
 				model   => $config->{model},
 				api_key => Plugins::UnifiedMusic::Mix::Config::key_for_model($config),
 				prompt  => $prompt,
+				no_thinking => 1,
 			};
 			my $on_answer = sub {
 				my ($answer) = @_;

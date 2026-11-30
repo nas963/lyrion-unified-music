@@ -34,7 +34,7 @@ sub call {
 	my ($class, $model, $response) = @_;
 	my (@requests, @done);
 	my $adapter = $class->new(http => sub { push @requests, $_[0]; $_[1]->($response) });
-	$adapter->suggest({ model => $model, api_key => 'sk-tajna', prompt => { system => 'S', user => 'U' } }, sub { push @done, $_[0] });
+	$adapter->suggest({ model => $model, api_key => 'sk-tajna', prompt => { system => 'S', user => 'U' }, %{ $_[3] || {} } }, sub { push @done, $_[0] });
 	return (\@requests, \@done);
 }
 
@@ -55,6 +55,9 @@ my $a = 'Plugins::UnifiedMusic::AI::Anthropic';
 	ok !exists $body->{temperature}, 'bez temperature';
 	is $body->{system}, 'S', 'system';
 	is $body->{output_config}{effort}, 'low', 'trud';
+	ok !exists $body->{thinking}, 'razmisljanje po izboru modela';
+	my ($plain) = call($a, 'claude-haiku-5-5', $ok, { no_thinking => 1 });
+	is_deeply body($plain->[0])->{thinking}, { type => 'disabled' }, 'miksovi bez razmisljanja';
 	is $body->{output_config}{format}{type}, 'json_schema', 'sema';
 	is scalar @$done, 1, 'done jednom';
 	is $done->[0]{suggestions}[0]{title}, 'So What', 'predlozi';

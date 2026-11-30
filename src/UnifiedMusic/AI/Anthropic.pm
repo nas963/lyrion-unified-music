@@ -26,6 +26,8 @@ sub suggest {
 		system     => $request->{prompt}{system},
 		messages   => [{ role => 'user', content => $request->{prompt}{user} }],
 		output_config => { effort => 'low', format => { type => 'json_schema', schema => $schema } },
+		# Sa razmisljanjem Haiku za dugu listu cesto vrati samo nekoliko stavki (ECM: 6 od 90).
+		$request->{no_thinking} ? (thinking => { type => 'disabled' }) : (),
 	});
 
 	$self->{http}->({

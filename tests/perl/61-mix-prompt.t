@@ -24,6 +24,9 @@ my $category = { name => 'Jazz', genres => ['Bebop', 'Cool Jazz', 'Fusion'] };
 	like $p->{user}, qr/record label/i, 'izdavacka kuca';
 	like $p->{user}, qr/minutes/i, 'trazi trajanje';
 	like $p->{user}, qr/at least 45 different artists/, 'najmanji broj izvodjaca';
+	like $p->{user}, qr/Give all 90 recordings/, 'trazi pun broj predloga';
+	like $p->{user}, qr/ignore the decade/, 'decenija samo ako kategorija ima takve snimke';
+	like $p->{user}, qr/never add other recordings to follow it/, 'naglasak ne siri kategoriju';
 }
 
 is_deeply build({ category => $category, count => 30, rng => sub { 1 } }),

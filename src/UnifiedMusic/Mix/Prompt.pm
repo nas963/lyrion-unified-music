@@ -36,8 +36,10 @@ Do not group recordings by artist; mix the artists throughout the list.
 Suggest {count} different recordings for the category "{category}".
 {genres}
 {like}
-An entry that is a record label (for example ECM, Blue Note or Deutsche Grammophon) means recordings
-released on that label, in its typical sound; treat the category name the same way.
+An entry that is a record label (for example ECM, Blue Note or Deutsche Grammophon) means only recordings
+actually released on that label (the original release); sounding like the label is not enough.
+An entry that combines a label and a style (for example "ECM Jazz" or "Jazz, ECM") means that style on that label only.
+Each quoted genre is one entry, even when it contains a comma. Treat the category name the same way.
 Use at least {artists} different artists, at most two recordings per artist, each from a different album.
 Give all {count} recordings. If you run out of well-known ones, add lesser-known recordings that fit
 the category, never recordings outside it.
@@ -50,7 +52,7 @@ END
 my @PLACEHOLDERS = (
 	[count    => 'number of suggestions requested (three times the tracks per mix)'],
 	[category => 'category name'],
-	[genres   => '"Allowed genres: ..." line, empty when the category has only "Like" entries'],
+	[genres   => '"Allowed genres: ..." line (each genre quoted), empty when the category has only "Like" entries'],
 	[like     => 'instructions for "Like" entries, empty when there are none'],
 	[artists  => 'minimum number of different artists'],
 	[emphasis => 'today\'s emphasis: one genre or "Like" entry, chosen at random'],
@@ -113,10 +115,10 @@ sub build {
 	my %value = (
 		count    => $requested,
 		category => $category->{name},
-		genres   => @plain ? 'Allowed genres: ' . join(', ', @plain) . '.' : '',
+		genres   => @plain ? 'Allowed genres: ' . join('; ', map { "\"$_\"" } @plain) . '.' : '',
 		like     => $like,
 		artists  => int($requested / 2),
-		emphasis => defined $reference ? "more recordings close to \"$reference\"" : "more $genre",
+		emphasis => defined $reference ? "more recordings close to \"$reference\"" : "more \"$genre\"",
 		decade   => $decade,
 		balance  => $balance,
 	);

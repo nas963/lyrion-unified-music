@@ -68,9 +68,9 @@ isnt build({ category => $category, count => 30, rng => sub { 0 } })->{user},
 	like $only->{user}, qr/similar mood alone is not enough/, 'raspolozenje samo nije slicnost';
 
 	my $mixed = build({ category => { name => 'Opera', genres => ['Opera', 'like Casta diva'] }, count => 30, rng => sub { 0 } });
-	like $mixed->{user}, qr/Allowed genres: Opera\.\n/, 'mesano: samo pravi zanrovi u listi';
+	like $mixed->{user}, qr/Allowed genres: "Opera"\.\n/, 'mesano: samo pravi zanrovi u listi';
 	like $mixed->{user}, qr/Also include recordings similar to: "Casta diva"/, 'mesano: i slicne referenci';
-	like $mixed->{user}, qr/Emphasis for today: more Opera,/, 'mesano: naglasak na zanru';
+	like $mixed->{user}, qr/Emphasis for today: more "Opera",/, 'mesano: naglasak na zanru';
 	unlike $mixed->{user}, qr/Never leave that genre/, 'mesano: obicni zanrovi su dozvoljeni';
 }
 
@@ -82,11 +82,11 @@ isnt build({ category => $category, count => 30, rng => sub { 0 } })->{user},
 	is build({ %$args, template => '' })->{user}, build($args)->{user}, 'prazan sablon je podrazumevani';
 	is build({ %$args, template => template() })->{user}, build($args)->{user}, 'podrazumevani sablon daje isti zahtev';
 	unlike build($args)->{user}, qr/\{\w+\}/, 'sve oznake popunjene';
-	like build($args)->{user}, qr/Allowed genres: Bebop\.\nAn entry/, 'bez praznog reda za praznu oznaku';
+	like build($args)->{user}, qr/Allowed genres: "Bebop"\.\nAn entry/, 'bez praznog reda za praznu oznaku';
 	like build($args)->{user}, qr/the list\.\n\nSuggest 30/, 'namerni prazan red ostaje';
 
 	my $own = build({ %$args, template => "Give me {count} songs for {category}.\r\n{like}\r\n{genres} Today: {emphasis}, {decade}. {unknown}" });
-	is $own->{user}, "Give me 30 songs for Jazz.\nAllowed genres: Bebop. Today: more Bebop, 1950s. {unknown}", 'sopstveni sablon, nepoznata oznaka ostaje';
+	is $own->{user}, "Give me 30 songs for Jazz.\nAllowed genres: \"Bebop\". Today: more \"Bebop\", 1950s. {unknown}", 'sopstveni sablon, nepoznata oznaka ostaje';
 	is $own->{requested}, 30, 'sopstveni sablon: broj predloga';
 	like $own->{system}, qr/requested list/, 'sistemski deo je fiksan';
 
@@ -100,6 +100,16 @@ isnt build({ category => $category, count => 30, rng => sub { 0 } })->{user},
 	for my $name (split ' ', $names) {
 		like template(), qr/\{$name\}/, "podrazumevani sablon koristi {$name}";
 	}
+}
+
+{
+	# Zanr sa zarezom ("Jazz, ECM") ostaje jedan unos: ranije ga je spajanje zarezom delilo na "Jazz" i "ECM".
+	my $ecm = build({ category => { name => 'ECM', genres => ['ECM', 'ECM Jazz', 'Jazz, ECM'] }, count => 25, rng => sub { 2 } });
+	like $ecm->{user}, qr/Allowed genres: "ECM"; "ECM Jazz"; "Jazz, ECM"\./, 'zanr sa zarezom pod navodnicima, odvojeni tackom-zarezom';
+	like $ecm->{user}, qr/Emphasis for today: more "Jazz, ECM",/, 'naglasak zadrzava ceo zanr';
+	like $ecm->{user}, qr/actually released on that label/, 'izdavacka kuca: samo stvarna izdanja';
+	like $ecm->{user}, qr/sounding like the label is not enough/, 'izdavacka kuca: zvuk nije dovoljan';
+	unlike $ecm->{user}, qr/typical sound/, 'nema vise "typical sound"';
 }
 
 done_testing;

@@ -103,14 +103,14 @@ sub search {
 		my ($root) = @_;
 		my $service_id = $root ? _find_id($root, $config->{name}) : undef;
 		if (!defined $service_id) {
-			$self->{log}->("UnifiedMusic: servis nije nadjen u globalsearch: $config->{name}");
+			$self->{log}->("UnifiedMusic: service not found in globalsearch: $config->{name}");
 			return $missing->();
 		}
 
 		$run->($client, ['globalsearch', 'items', 0, $LIST_LIMIT, 'menu:1', "item_id:$service_id"], sub {
 			my ($menu) = @_;
 			if (!$menu) {
-				$self->{log}->("UnifiedMusic: meni servisa nije dostupan: $config->{name}");
+				$self->{log}->("UnifiedMusic: service menu not available: $config->{name}");
 				return $missing->();
 			}
 			$self->_read_lists($client, $menu, $done);
@@ -160,7 +160,7 @@ sub _read_lists {
 				$results{$type} = [map { _to_item($service, $type, $_) } grep { defined $_->{text} && ($_->{type} // '') ne 'text' } @{ $list->{item_loop} || [] }];
 			}
 			else {
-				$self->{log}->("UnifiedMusic: lista nije dostupna: $service/$label");
+				$self->{log}->("UnifiedMusic: list not available: $service/$label");
 				$failed = 1;
 			}
 			$complete->();

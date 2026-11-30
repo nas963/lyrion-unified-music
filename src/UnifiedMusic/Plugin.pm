@@ -74,7 +74,7 @@ sub initPlugin {
 
 	$store = Plugins::UnifiedMusic::Mix::Store->new(dir => catdir(Slim::Utils::Prefs::dir(), 'unifiedmusic', 'mixes'));
 	$history = Plugins::UnifiedMusic::Import::History->new(file => catdir(Slim::Utils::Prefs::dir(), 'unifiedmusic', 'imports.json'));
-	eval { $history->compact; 1 } or $log->error("UnifiedMusic: spajanje uvoza nije uspelo: $@");
+	eval { $history->compact; 1 } or $log->error("UnifiedMusic: merging the import history failed: $@");
 
 	Slim::Control::Request::addDispatch(['unifiedmusic', 'search'], [0, 1, 1, \&_cliSearch]);
 	Slim::Control::Request::addDispatch(['unifiedmusic', 'mixes', 'items'], [0, 1, 1, \&_cliMixes]);
@@ -138,7 +138,7 @@ sub _install_material_bridge {
 		copy(catdir(dirname(__FILE__), 'HTML', 'EN', 'plugins', 'UnifiedMusic', 'material', 'folder-local.svg'),
 			catdir($images, 'folder-local.svg')) or die "folder-local.svg: $!";
 		1;
-	} or $log->error("Material Skin dodaci nisu postavljeni: $@");
+	} or $log->error("Material Skin additions not installed: $@");
 }
 
 sub rename_category {
@@ -200,7 +200,7 @@ sub _run {
 	};
 
 	if ($@ || !blessed($request) || $request->isStatusError) {
-		$log->warn('Komanda nije izvrsena: ' . join(' ', @$command) . ($@ ? " ($@)" : ''));
+		$log->warn('Command not executed: ' . join(' ', @$command) . ($@ ? " ($@)" : ''));
 		$finish->(undef);
 	}
 }
@@ -488,7 +488,7 @@ sub _expand_album {
 		my $handler = defined $url ? Slim::Player::ProtocolHandlers->handlerForURL($url) : undef;
 		return $done->([]) unless $client && $handler && $handler->can('explodePlaylist');
 		eval { $handler->explodePlaylist($client, $url, sub { $done->(Plugins::UnifiedMusic::Import::Album::only_tracks($_[0])) }); 1 }
-			or do { $log->warn("UnifiedMusic: album $url nije razvijen: $@"); $done->([]) };
+			or do { $log->warn("UnifiedMusic: album $url could not be expanded: $@"); $done->([]) };
 	};
 
 	return $explode->() unless defined $item->{browse} && $client;
@@ -593,7 +593,7 @@ sub _cliImportRun {
 	my $finish = sub {
 		my ($result) = @_;
 		if ($result->{error}) {
-			$log->warn("UnifiedMusic: uvoz liste nije uspeo: $result->{error}");
+			$log->warn("UnifiedMusic: list import failed: $result->{error}");
 			%import = (running => 0, last => { error => $result->{error}, date => $date });
 			return;
 		}
@@ -643,9 +643,9 @@ sub _cliImportContinue {
 				my $saved = $result->{appended} ? $history->add_to_playlist($entry) : $history->add($entry);
 				$last->{id} = $saved->{id};
 				1;
-			} or $log->error("UnifiedMusic: uvoz nije zapisan: $@");
+			} or $log->error("UnifiedMusic: import not recorded: $@");
 		}
-		$log->warn("UnifiedMusic: uvoz liste nije uspeo: $result->{error}") if $result->{error};
+		$log->warn("UnifiedMusic: list import failed: $result->{error}") if $result->{error};
 		%import = (running => 0, last => $last);
 	};
 

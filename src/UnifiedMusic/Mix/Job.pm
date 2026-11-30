@@ -42,7 +42,7 @@ sub run {
 	my $fail = sub {
 		my ($name, $error) = @_;
 		push @failed, { name => $name, error => $error };
-		$log->("UnifiedMusic: kategorija '$name' nije napravljena: $error");
+		$log->("UnifiedMusic: category '$name' not created: $error");
 	};
 
 	my $next;
@@ -50,7 +50,7 @@ sub run {
 		my $category = shift @queue;
 		if (!$category) {
 			undef $next;
-			eval { $store->prune($date, KEEP_DAYS); 1 } or $log->("UnifiedMusic: brisanje starih miksova nije uspelo: $@");
+			eval { $store->prune($date, KEEP_DAYS); 1 } or $log->("UnifiedMusic: deleting old mixes failed: $@");
 			return $done->({ ok => \@ok, failed => \@failed });
 		}
 
@@ -61,9 +61,9 @@ sub run {
 		my ($rounds, $searches, $dropped, $classical) = (0, 0, 0);
 
 		my $finish = sub {
-			$log->("UnifiedMusic: kategorija '$name': " . scalar(@suggestions) . ' predloga'
-				. ($rounds > 1 ? ' (' . ($rounds - 1) . ' dopuna)' : '')
-				. ($dropped ? ", $dropped van klasike odbaceno" : '') . ', ' . scalar(@tracks) . ' pesama');
+			$log->("UnifiedMusic: category '$name': " . scalar(@suggestions) . ' suggestions'
+				. ($rounds > 1 ? ' (' . ($rounds - 1) . ' extra rounds)' : '')
+				. ($dropped ? ", $dropped outside classical dropped" : '') . ', ' . scalar(@tracks) . ' tracks');
 			if (@tracks) {
 				if (eval { $store->save({ category => $name, date => $date, model => $config->{model}, tracks => [@tracks] }); 1 }) {
 					push @ok, $name;

@@ -50,7 +50,7 @@ sub run_get {
 	close $fh;
 	my ($out, $code) = run_get($dir);
 	isnt $code, 0, 'pogresan otisak prekida rad';
-	like $out, qr/provera/i, 'poruka o proveri';
+	like $out, qr/check/i, 'poruka o proveri';
 	unlike $out, qr/RAN-/, 'nista se ne pokrece';
 }
 
@@ -58,7 +58,7 @@ sub run_get {
 	my $dir = tempdir(CLEANUP => 1);
 	my ($out, $code) = run_get($dir);
 	isnt $code, 0, 'nedostupan paket prekida rad';
-	like $out, qr/preuzeti/i, 'poruka o preuzimanju';
+	like $out, qr/download/i, 'poruka o preuzimanju';
 	unlike $out, qr/RAN-/, 'nista se ne pokrece';
 }
 
@@ -66,7 +66,7 @@ sub run_get {
 	my $dir = make_release();
 	my ($out, $code) = run_get($dir, 'nesto');
 	isnt $code, 0, 'nepoznata radnja';
-	like $out, qr/Upotreba/, 'uputstvo';
+	like $out, qr/Usage/, 'uputstvo';
 }
 
 done_testing;

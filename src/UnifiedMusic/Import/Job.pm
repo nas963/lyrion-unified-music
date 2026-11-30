@@ -65,7 +65,7 @@ sub extract {
 
 		my $list = $answer->{list};
 		if (!@{ $list->{items} }) {
-			$log->('UnifiedMusic: model nije prepoznao stavke; tekst ' . length($text) . ' znakova, odgovor: ' . ($answer->{raw} // ''));
+			$log->('UnifiedMusic: the model recognised no items; text ' . length($text) . ' characters, answer: ' . ($answer->{raw} // ''));
 			return $done->({ error => 'No albums or tracks were recognised in the text.' });
 		}
 		$list->{name} = _name(undef, $list->{name}, $args->{date});
@@ -77,7 +77,7 @@ sub extract {
 		# Privremena greska ili (retko) prazna lista: jos jedan pokusaj.
 		my $empty = !$answer->{error} && !@{ $answer->{list}{items} || [] };
 		return $on_list->($answer) unless $answer->{error} && $answer->{retryable} || $empty;
-		$log->('UnifiedMusic: uvoz liste, ponovni pokusaj: ' . ($empty ? 'prazna lista; odgovor: ' . ($answer->{raw} // '') : $answer->{error}));
+		$log->('UnifiedMusic: list import, retrying: ' . ($empty ? 'empty list; answer: ' . ($answer->{raw} // '') : $answer->{error}));
 		$adapter->suggest($request, $on_list);
 	});
 }

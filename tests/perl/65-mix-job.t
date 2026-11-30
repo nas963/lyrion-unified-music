@@ -129,7 +129,7 @@ my @two = ({ name => 'Jazz', genres => ['Bebop'] }, { name => 'Rock', genres => 
 	like $adapter->{calls}[1]{prompt}{user}, qr/suggest 78 more/, 'dopuna trazi ostatak';
 	is $adapter->{calls}[1]{prompt}{system}, $adapter->{calls}[0]{prompt}{system}, 'isti sistemski zahtev';
 	is scalar @{ $resolver->{list} }, 72, 'bez duplikata iz dopune';
-	like $logged->[-1], qr/'Jazz': 72 predloga \(2 dopuna\), 30 pesama/, 'log broja predloga i dopuna';
+	like $logged->[-1], qr/'Jazz': 72 suggestions \(2 extra rounds\), 30 tracks/, 'log broja predloga i dopuna';
 }
 
 {
@@ -170,7 +170,7 @@ my @two = ({ name => 'Jazz', genres => ['Bebop'] }, { name => 'Rock', genres => 
 	my @saved = @{ $store->{saved}[0]{tracks} };
 	is scalar @saved, 30, 'pun miks';
 	is_deeply [map { $_->{url} } @saved[0 .. 15]], [map { "s$_" } 1 .. 16], 'bez dvostrukih pesama, redom';
-	like $logged->[-1], qr/'Jazz': 120 predloga \(2 dopuna\), 30 pesama/, 'log';
+	like $logged->[-1], qr/'Jazz': 120 suggestions \(2 extra rounds\), 30 tracks/, 'log';
 }
 
 {

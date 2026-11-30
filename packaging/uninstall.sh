@@ -11,7 +11,7 @@ EXT_PREFS="$PREFS/plugin/extensions.prefs"
 REPO_URL=https://nas963.github.io/lyrion-unified-music/repo.xml
 CUSTOM="$PREFS/material-skin/custom.js"
 
-[ "$(id -u)" -eq 0 ] || { echo "Pokreni kao root: sudo bash uninstall.sh"; exit 1; }
+[ "$(id -u)" -eq 0 ] || { echo "Run as root: sudo bash uninstall.sh"; exit 1; }
 
 systemctl stop lyrionmusicserver
 for d in $UNIFIED; do rm -rf "$d"; done
@@ -24,4 +24,4 @@ fi
 rm -f "$PREFS/material-skin/images/folder-local.svg"
 systemctl start lyrionmusicserver
 systemctl is-active lyrionmusicserver
-echo "UKLONJENO"
+echo "REMOVED"

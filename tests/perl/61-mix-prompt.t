@@ -27,6 +27,8 @@ my $category = { name => 'Jazz', genres => ['Bebop', 'Cool Jazz', 'Fusion'] };
 	like $p->{user}, qr/Give all 90 recordings/, 'trazi pun broj predloga';
 	like $p->{user}, qr/ignore the decade/, 'decenija samo ako kategorija ima takve snimke';
 	like $p->{user}, qr/never add other recordings to follow it/, 'naglasak ne siri kategoriju';
+	like $p->{user}, qr/only the recording date: it never means older compositions, standards/, 'decenija je datum snimka, ne standardi';
+	like $p->{today}, qr/^more "Bebop", (?:19|20)\d0s$/, 'naglasak i decenija za log';
 }
 
 is_deeply build({ category => $category, count => 30, rng => sub { 1 } }),
@@ -43,6 +45,8 @@ isnt build({ category => $category, count => 30, rng => sub { 0 } })->{user},
 	like $m->{user}, qr/A - T; B - U\./, 'dopuna: vec predlozene';
 	like $m->{user}, qr/88 more/, 'dopuna: koliko jos';
 	is $m->{requested}, 88, 'dopuna: broj';
+	like $m->{user}, qr/must fit the category exactly as defined above/, 'dopuna: ista kategorija';
+	like $m->{user}, qr/Fewer recordings are better than recordings outside the category/, 'dopuna: radije manje nego van kategorije';
 }
 
 {

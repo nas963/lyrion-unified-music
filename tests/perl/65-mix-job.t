@@ -57,6 +57,7 @@ my @two = ({ name => 'Jazz', genres => ['Bebop'] }, { name => 'Rock', genres => 
 	is $store->{saved}[0]{date}, '2026-11-11', 'datum';
 	is $store->{saved}[0]{model}, 'claude-haiku-5-5', 'model';
 	is $adapter->{calls}[0]{api_key}, 'k', 'kljuc modela';
+	is $adapter->{calls}[0]{effort}, 'high', 'miksovi traze veci trud';
 	is $resolver->{count}, 30, 'broj pesama';
 	is_deeply $store->{pruned}, [['2026-11-11', 7]], 'brisanje starih';
 }
@@ -170,7 +171,7 @@ my @two = ({ name => 'Jazz', genres => ['Bebop'] }, { name => 'Rock', genres => 
 	my @saved = @{ $store->{saved}[0]{tracks} };
 	is scalar @saved, 30, 'pun miks';
 	is_deeply [map { $_->{url} } @saved[0 .. 15]], [map { "s$_" } 1 .. 16], 'bez dvostrukih pesama, redom';
-	like $logged->[-1], qr/'Jazz': 120 suggestions \(2 extra rounds\), 30 tracks/, 'log';
+	like $logged->[-1], qr/'Jazz': 120 suggestions \(2 extra rounds\), 30 tracks \(today: more "Bebop", 1950s\)$/, 'log sa naglaskom i decenijom';
 }
 
 {

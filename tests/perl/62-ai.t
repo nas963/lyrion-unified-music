@@ -58,6 +58,8 @@ my $a = 'Plugins::UnifiedMusic::AI::Anthropic';
 	ok !exists $body->{thinking}, 'razmisljanje po izboru modela';
 	my ($plain) = call($a, 'claude-haiku-5-5', $ok, { no_thinking => 1 });
 	is_deeply body($plain->[0])->{thinking}, { type => 'disabled' }, 'miksovi bez razmisljanja';
+	my ($high) = call($a, 'claude-haiku-5-5', $ok, { effort => 'high' });
+	is body($high->[0])->{output_config}{effort}, 'high', 'trud po zahtevu';
 	is $body->{output_config}{format}{type}, 'json_schema', 'sema';
 	is scalar @$done, 1, 'done jednom';
 	is $done->[0]{suggestions}[0]{title}, 'So What', 'predlozi';

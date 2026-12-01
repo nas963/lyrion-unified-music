@@ -44,7 +44,8 @@ Use at least {artists} different artists, at most two recordings per artist, eac
 Give all {count} recordings. If you run out of well-known ones, add lesser-known recordings that fit
 the category, never recordings outside it.
 Emphasis for today: {emphasis}, {balance}.
-Prefer recordings from the {decade} if the category has enough of them; otherwise ignore the decade.
+Prefer recordings made in the {decade} if the category has enough of them; otherwise ignore the decade.
+The decade is only the recording date: it never means older compositions, standards or other music from that time.
 The emphasis only chooses among recordings that fit the category; never add other recordings to follow it.
 END
 
@@ -132,7 +133,8 @@ sub build {
 	(my $user = $template) =~ s/\{(\w+)\}/exists $value{$1} ? $value{$1} : "{$1}"/ge;
 	$user =~ s/^\s+|\s+$//g;
 
-	return { system => $SYSTEM, user => $user, requested => $requested };
+	# Za log: kad miks skrene, vidi se koji naglasak i decenija su tog dana izabrani.
+	return { system => $SYSTEM, user => $user, requested => $requested, today => "$value{emphasis}, $decade" };
 }
 
 # Stavka "Like <pesma>" umesto zanra trazi snimke slicne navedenom.
@@ -149,7 +151,10 @@ sub more {
 	my $known = join '; ', map { "$_->{artist} - $_->{title}" } @$previous;
 	my $user = "$prompt->{user}\n\n"
 		. "You already suggested these recordings, do not repeat any of them: $known.\n"
-		. "Now suggest $missing more different recordings that follow all the rules above.";
+		. "Now suggest $missing more different recordings that follow all the rules above.\n"
+		# Posle mnogo predloga model popunjava listu poznatim delima srodnog zanra (ECM -> bebop standardi).
+		. "Each one must fit the category exactly as defined above, as well as the first recordings did.\n"
+		. "Fewer recordings are better than recordings outside the category: if you run out, return fewer.";
 	return { system => $prompt->{system}, user => $user, requested => $missing };
 }
 

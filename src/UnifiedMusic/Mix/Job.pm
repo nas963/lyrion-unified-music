@@ -63,7 +63,8 @@ sub run {
 		my $finish = sub {
 			$log->("UnifiedMusic: category '$name': " . scalar(@suggestions) . ' suggestions'
 				. ($rounds > 1 ? ' (' . ($rounds - 1) . ' extra rounds)' : '')
-				. ($dropped ? ", $dropped outside classical dropped" : '') . ', ' . scalar(@tracks) . ' tracks');
+				. ($dropped ? ", $dropped outside classical dropped" : '') . ', ' . scalar(@tracks) . ' tracks'
+				. (defined $first->{today} ? " (today: $first->{today})" : ''));
 			if (@tracks) {
 				if (eval { $store->save({ category => $name, date => $date, model => $config->{model}, tracks => [@tracks] }); 1 }) {
 					push @ok, $name;
@@ -87,6 +88,7 @@ sub run {
 				api_key => Plugins::UnifiedMusic::Mix::Config::key_for_model($config),
 				prompt  => $prompt,
 				no_thinking => 1,
+				effort  => 'high',
 			};
 			$adapter->suggest($request, sub {
 				my ($answer) = @_;

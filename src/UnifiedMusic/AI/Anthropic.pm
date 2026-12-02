@@ -1,6 +1,6 @@
 package Plugins::UnifiedMusic::AI::Anthropic;
 
-# Adapter za Anthropic Messages API. HTTP se ubacuje.
+# Adapter for the Anthropic Messages API. HTTP is injected.
 
 use strict;
 use warnings;
@@ -13,7 +13,7 @@ sub new {
 	return bless { http => $args{http} }, $class;
 }
 
-# Zahtev moze doneti svoju semu i parser; bez njih se traze predlozi pesama.
+# A request can bring its own schema and parser; without them, track suggestions are requested.
 sub suggest {
 	my ($self, $request, $done) = @_;
 
@@ -25,9 +25,9 @@ sub suggest {
 		max_tokens => MAX_OUTPUT_TOKENS,
 		system     => $request->{prompt}{system},
 		messages   => [{ role => 'user', content => $request->{prompt}{user} }],
-		# Mali trud Haiku cesto zaustavi na 10-20 stavki duge liste; miksovi zato traze veci.
+		# Low effort often stops Haiku at 10-20 items of a long list; mixes therefore ask for more.
 		output_config => { effort => $request->{effort} // 'low', format => { type => 'json_schema', schema => $schema } },
-		# Sa razmisljanjem Haiku za dugu listu cesto vrati samo nekoliko stavki (ECM: 6 od 90).
+		# With thinking, Haiku often returns only a few items for a long list (ECM: 6 of 90).
 		$request->{no_thinking} ? (thinking => { type => 'disabled' }) : (),
 	});
 

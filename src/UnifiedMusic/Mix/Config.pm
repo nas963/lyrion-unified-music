@@ -1,6 +1,6 @@
 package Plugins::UnifiedMusic::Mix::Config;
 
-# Provera podesavanja dnevnih miksova. Bez zavisnosti od Lyrion-a.
+# Checking the daily mix settings. No dependency on Lyrion.
 
 use strict;
 use warnings;

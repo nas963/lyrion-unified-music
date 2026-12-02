@@ -1,6 +1,6 @@
 package Plugins::UnifiedMusic::Source::Local;
 
-# Lokalna biblioteka preko standardnih Lyrion upita.
+# The local library via standard Lyrion queries.
 
 use strict;
 use warnings;
@@ -74,7 +74,7 @@ my @QUERIES = (
 	{ cmd => 'playlists', loop => 'playlists_loop',                      map => \&_playlist },
 );
 
-# Komanda albums ne vraca format, pa se on trazi samo kada ima vise lokalnih verzija.
+# The albums command does not return the format, so it is asked for only when there are several local versions.
 sub _albums_needing_format {
 	my ($items) = @_;
 

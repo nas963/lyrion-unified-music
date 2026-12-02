@@ -6,31 +6,31 @@ const { filterGenres, parseGenres, serializeGenres, toggleGenre } = require('../
 
 const all = ['Art Rock', 'Bebop', 'Progressive Rock', 'Prog Metal', 'Rock, Pop', 'Žurka'];
 
-test('filter trazi deo naziva bez razlike slova i dijakritike', () => {
+test('the filter finds part of a name ignoring case and diacritics', () => {
     assert.deepStrictEqual(filterGenres(all, 'PROG', 50), ['Progressive Rock', 'Prog Metal']);
     assert.deepStrictEqual(filterGenres(all, 'zurka', 50), ['Žurka']);
     assert.deepStrictEqual(filterGenres(all, 'rock', 50), ['Art Rock', 'Progressive Rock', 'Rock, Pop']);
 });
 
-test('prazan unos prikazuje sve do granice', () => {
+test('empty input shows everything up to the limit', () => {
     assert.deepStrictEqual(filterGenres(all, '', 2), ['Art Rock', 'Bebop']);
 });
 
-test('razmak oko pojma se ignorise', () => {
+test('spaces around the term are ignored', () => {
     assert.deepStrictEqual(filterGenres(all, '  bebop ', 50), ['Bebop']);
 });
 
-test('zapis zanrova cuva zarez u nazivu', () => {
+test('the genre list keeps a comma in the name', () => {
     const list = ['Rock, Pop', 'Bebop'];
     assert.deepStrictEqual(parseGenres(serializeGenres(list)), list);
 });
 
-test('jedan zanr sa zarezima ostaje jedan', () => {
+test('one genre with commas stays one', () => {
     assert.deepStrictEqual(parseGenres('Folk, World, & Country'), ['Folk, World, & Country']);
     assert.deepStrictEqual(parseGenres(''), []);
 });
 
-test('izbor ukljucuje i iskljucuje zanr bez duplikata', () => {
+test('selecting adds and removes a genre without duplicates', () => {
     assert.deepStrictEqual(toggleGenre(['A'], 'B'), ['A', 'B']);
     assert.deepStrictEqual(toggleGenre(['A', 'B'], 'A'), ['B']);
     assert.deepStrictEqual(toggleGenre(['Bebop'], ' bebop '), []);

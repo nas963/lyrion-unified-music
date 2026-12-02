@@ -1,7 +1,7 @@
 package Plugins::UnifiedMusic::Import::Resolver;
 
-# Za svaku stavku liste trazi album ili pesmu po redosledu izvora i vraca adrese pesama.
-# Pretraga, razvijanje albuma u pesme i pauza se ubacuju.
+# For every list item, looks for the album or track in source order and returns track addresses.
+# The search, expanding an album into tracks, and the pause are injected.
 
 use strict;
 use warnings;
@@ -22,8 +22,8 @@ sub _url {
 	return $item->{url} // ($item->{play} ? $item->{play}{url} : undef);
 }
 
-# Trazi jedan naslov kroz sve izvore; tacan pogodak prekida trazenje, inace pobedjuje najbolja ocena,
-# a pri istoj oceni raniji izvor.
+# Looks for one title through all sources; an exact hit stops the search, otherwise the best score wins,
+# and on an equal score the earlier source.
 sub _find {
 	my ($self, $want, $term, $done) = @_;
 
@@ -50,7 +50,7 @@ sub _find {
 	$next->();
 }
 
-# Ceo klasicni stav-po-stav: svi stavovi istog izdanja i izvora, po redosledu stavova.
+# A whole classical work movement by movement: all movements of the same release and source, in movement order.
 sub _movements {
 	my ($want, $match) = @_;
 
@@ -83,7 +83,7 @@ sub _urls_for {
 sub _resolve_one {
 	my ($self, $entry, $done) = @_;
 
-	# Prvo upit modela, pa izvodjac + naslov, pa alternative.
+	# First the model's query, then artist + title, then the alternatives.
 	my @attempts;
 	my %tried;
 	for my $pair ([$entry->{title}, $entry->{search}], [$entry->{title}, "$entry->{artist} $entry->{title}"],
@@ -105,7 +105,7 @@ sub _resolve_one {
 			for my $field (qw(artist album image year)) {
 				$found{$field} = $item->{$field} if defined $item->{$field};
 			}
-			# Za izvodjaca bez navedenog albuma singl je samo rezerva; prvo se probaju alternative.
+			# For an artist without a given album a single is only a fallback; the alternatives are tried first.
 			if ($entry->{artist_only} && @$urls < MIN_ALBUM_TRACKS && @attempts) {
 				$single ||= \%found;
 				return $next->();
@@ -117,7 +117,7 @@ sub _resolve_one {
 	$next = sub {
 		my $attempt = shift @attempts;
 		if (!defined $attempt) {
-			# Snimak drugog izvodjaca samo ako trazeni nije nadjen nijednim upitom.
+			# A recording by another artist only if the wanted one was not found by any query.
 			return $accept->($fallback->[0], $fallback->[1], 1) if $fallback && !$fallback->[2]++;
 			undef $next;
 			return $done->($single);
@@ -163,13 +163,13 @@ sub resolve {
 				$result{missing} = 1;
 			}
 			push @results, \%result;
-			# Odlaganje cuva petlju servera i izbegava duboku rekurziju.
+			# The delay keeps the server loop going and avoids deep recursion.
 			$self->{defer}->($next);
 		};
 		$self->_resolve_one($entry, sub {
 			my ($found) = @_;
 			return $record->($found, $entry) if $found || $entry->{type} ne 'album' || $entry->{artist_only};
-			# Model ponekad delo ili pesmu oznaci kao album; tada se trazi kao (celo) delo.
+			# The model sometimes marks a work or a track as an album; then it is searched as a (whole) work.
 			my $as_track = { %$entry, type => 'track', whole_work => 1, alternatives => [] };
 			$self->_resolve_one($as_track, sub {
 				my ($track) = @_;

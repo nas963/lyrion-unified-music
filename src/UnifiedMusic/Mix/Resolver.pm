@@ -1,6 +1,6 @@
 package Plugins::UnifiedMusic::Mix::Resolver;
 
-# Pretvara predloge modela u stvarne pesme. Pretraga se ubacuje.
+# Turns the model's suggestions into real tracks. The search is injected.
 
 use strict;
 use warnings;
@@ -14,10 +14,10 @@ sub new {
 	return bless { search => $args{search}, defer => $args{defer} }, $class;
 }
 
-# Duza snimka je po pravilu ceo album u jednom fajlu. Servisi ne vracaju trajanje, pa se tada ne proverava.
+# A longer recording is as a rule a whole album in one file. Services do not return a duration, so it is not checked then.
 use constant MAX_SECONDS => 30 * 60;
 
-# Odstupanje od trajanja koje je naveo model, a koje se jos smatra istom verzijom.
+# A deviation from the duration given by the model that still counts as the same version.
 sub _off_length {
 	my ($version, $minutes) = @_;
 
@@ -39,15 +39,15 @@ sub suggestion_key {
 	return track_key($artist, part_title($title));
 }
 
-# Osnova i redni broj dela iz vec sredjenog naslova.
+# The base and the part number from an already cleaned-up title.
 sub _split_part {
 	my ($key) = @_;
 	return ($1, $2) if $key =~ /^(?:(.+) )?part (\d+)(?: to \d+)?$/;
 	return ($key);
 }
 
-# Najbolja verzija: tacan naslov, zatim isti deo na istoimenom albumu ("Part One" sa "Tubular Bells"),
-# a za predlog bez oznake dela najraniji deo. Medju istim naslovima prednost ima trajanje koje je naveo model.
+# The best version: the exact title, then the same part on an album of the same name ("Part One" from "Tubular Bells"),
+# and for a suggestion without a part label the earliest part. Among equal titles the duration given by the model wins.
 sub _find {
 	my ($response, $key, $minutes, $used_albums) = @_;
 
@@ -75,7 +75,7 @@ sub _find {
 				$rank = [$own_part, 0, 0, $from_album];
 			}
 			$rank->[1] = _off_length($version, $minutes);
-			# Verzija sa albuma koji je vec u miksu dolazi tek posle ostalih.
+			# A version from an album that is already in the mix comes only after the others.
 			my $album = _album_key($version->{album});
 			$rank->[2] = $used_albums && defined $album && $used_albums->{$album} ? 1 : 0;
 			next if $best_rank && _compare($best_rank, $rank) <= 0;
@@ -86,12 +86,12 @@ sub _find {
 	return $best;
 }
 
-# Klasika: oznake su neujednacene ("Catalani", "Various", "La Wally, Act I: ...", "PUCCINI: ..."), a za miks
-# vredi svaki izvodjac istog dela. Kompozitor mora da postoji u izvodjacu, naslovu ili albumu,
-# naslov se poredi ceo i samo deo posle dvotacke.
+# Classical: the labels are inconsistent ("Catalani", "Various", "La Wally, Act I: ...", "PUCCINI: ..."), and for a mix
+# any performer of the same work will do. The composer must exist in the artist, title or album,
+# the title is compared whole and also only the part after the colon.
 use constant WORK_MATCH => 0.9;
 
-# Prezime postoji u izvodjacu, naslovu ili albumu, i kad nema razmaka oko znakova ("Giacomo Puccini:Gianni Schicchi").
+# The surname exists in the artist, title or album, also without spaces around the characters ("Giacomo Puccini:Gianni Schicchi").
 sub _mentions {
 	my ($name, $have) = @_;
 
@@ -128,12 +128,12 @@ sub _find_classical {
 				}
 			}
 			next unless $score >= THRESHOLD;
-			# Naziv dela u naslovu ("La Wally - Ebben?...") zamenjuje ime kompozitora koje cesto ne pise.
+			# The work name in the title ("La Wally - Ebben?...") replaces the composer name, which is often not written.
 			next unless _mentions($suggestion->{composer}, \%have) || title_score($suggestion->{title}, $have{title}) >= WORK_MATCH;
 
 			my $album = _album_key($version->{album});
-			# Svako prihvaceno poklapanje je isto delo, pa prednost ima predlozeni izvodjac,
-			# koji je cesto samo u nazivu albuma ("La Divina - Maria Callas").
+			# Every accepted match is the same work, so the suggested performer wins,
+			# which is often only in the album name ("La Divina - Maria Callas").
 			my $rank = [
 				artist_ok($suggestion->{artist}, $have{artist}) || _mentions($suggestion->{artist}, \%have) ? 0 : 1,
 				-$score,
@@ -187,7 +187,7 @@ sub match_track {
 	return $found ? _track($found) : undef;
 }
 
-# Najvise dve pesme istog izvodjaca i jedna sa istog albuma dok ima drugih predloga; visak dopunjava listu tek na kraju.
+# At most two tracks by the same artist and one from the same album while there are other suggestions; the excess fills the list only at the end.
 use constant MAX_PER_ARTIST => 2;
 
 sub _artist_key {
@@ -218,10 +218,10 @@ sub resolve {
 			}
 			my $suggestion = shift @queue;
 			my $key = suggestion_key($suggestion->{artist}, $suggestion->{title});
-			# Za klasiku se raznolikost meri kompozitorom, a pretraga po izvodjacu retko nadje snimak.
+			# For classical music variety is measured by composer, and a search by performer rarely finds a recording.
 			my $composer = $suggestion->{composer};
 			my $artist = _artist_key($composer // $suggestion->{artist});
-			# Iz imena kompozitora samo prezime: lokalna pretraga trazi sve reci, a "Alfredo" cesto ne pise.
+			# Only the surname from the composer name: the local search looks for all words, and "Alfredo" is often not written.
 			my ($surname) = defined $composer ? $composer =~ /(\S+)\s*$/ : ();
 			my $term = (defined $surname ? $surname : $suggestion->{artist}) . ' ' . without_part($suggestion->{title});
 			if ($capped && ($per_artist{$artist} // 0) >= MAX_PER_ARTIST) {
@@ -235,7 +235,7 @@ sub resolve {
 				my $used = $capped ? \%per_album : undef;
 				my $found = _find($response, $key, $suggestion->{minutes}, $used);
 				$found = _find_classical($response, $suggestion, $used) if !$found && defined $composer;
-				# "Tubular Bells" i "Tubular Bells (Part One)" mogu dati istu pesmu.
+				# "Tubular Bells" and "Tubular Bells (Part One)" can give the same track.
 				if ($found && !$taken{ $found->{key} }) {
 					my $album = _album_key($found->{version}{album});
 					if ($capped && defined $album && $per_album{$album}) {
@@ -248,7 +248,7 @@ sub resolve {
 						$per_album{$album}++ if defined $album;
 					}
 				}
-				# Odlaganje cuva petlju servera i izbegava duboku rekurziju.
+				# The delay keeps the server loop going and avoids deep recursion.
 				return $self->{defer}->($next) if $self->{defer};
 				$next->();
 			}, $key);

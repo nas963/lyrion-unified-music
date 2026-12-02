@@ -1,6 +1,6 @@
 package Plugins::UnifiedMusic::Normalize;
 
-# Pravi kljuceve po kojima se grupisu verzije. Bez zavisnosti od Lyrion-a.
+# Builds the keys by which versions are grouped. No dependency on Lyrion.
 
 use strict;
 use warnings;
@@ -22,7 +22,7 @@ sub _is_edition_segment {
 	return $segment =~ $EDITION_RE ? 1 : 0;
 }
 
-# Mala slova, bez latinicne dijakritike, bez interpunkcije, jedan razmak.
+# Lower case, no Latin diacritics, no punctuation, one space.
 sub plain_key {
 	my ($text) = @_;
 
@@ -59,7 +59,7 @@ sub title_key {
 	return length $key ? $key : _fallback_key($title);
 }
 
-# Naslov ili ime samo od simbola ostaje svoj kljuc, da se razliciti ne spoje.
+# A title or name made only of symbols stays its own key, so different ones are not joined.
 sub _fallback_key {
 	my ($text) = @_;
 
@@ -78,7 +78,7 @@ my %NUMBER = (
 	(map { $WORDS[$_] => $_ + 1 } 0 .. $#WORDS),
 );
 my $NUMBER_RE = join '|', '\d{1,2}', sort { length $b <=> length $a || $a cmp $b } keys %NUMBER;
-# "Pt.1" i "Part1" su oznake dela, ali "Parti" nije.
+# "Pt.1" and "Part1" are part labels, but "Parti" is not.
 my $PART_RE = qr/(?<![\p{L}\p{N}])(?:parts?|pts?)(?:\.\s*|\s+|(?=\d))($NUMBER_RE)(?:\s*(?:[-–—\/&]|\bto\b|\band\b)\s*($NUMBER_RE))?(?![\p{L}\p{N}])/i;
 
 sub _number {
@@ -86,7 +86,7 @@ sub _number {
 	return $NUMBER{ lc $text } // $text + 0;
 }
 
-# Svi zapisi dela ("Part One", "Pt. I", "Parts 1-5") svode se na "part 1" odnosno "part 1 to 5".
+# All part notations ("Part One", "Pt. I", "Parts 1-5") come down to "part 1" or "part 1 to 5".
 sub part_title {
 	my ($title) = @_;
 
@@ -95,7 +95,7 @@ sub part_title {
 	return $title;
 }
 
-# Naslov bez oznake dela, za siru pretragu. Naslov koji je samo oznaka ostaje.
+# A title without the part label, for a wider search. A title that is only a label stays.
 sub without_part {
 	my ($title) = @_;
 
@@ -118,8 +118,8 @@ sub artist_key {
 	return _fallback_key($main);
 }
 
-# Za poredjenje jednakosti: "Jean-Michel", "Jean Michel" i "JeanMichel" su isti izvodjac.
-# artist_key zadrzava razmake jer uvoz liste poredi i pojedinacne reci.
+# For equality comparison: "Jean-Michel", "Jean Michel" and "JeanMichel" are the same artist.
+# artist_key keeps spaces because the list import compares single words too.
 sub same_artist_key {
 	my ($name) = @_;
 

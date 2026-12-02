@@ -29,36 +29,36 @@ sub fire { my ($s) = @_; my $t = pop @{ $s->{timers} }; $t->{cb}->() }
 {
 	my $s = setup(hhmm => '03:59');
 	$s->{obj}->start;
-	is $s->{runs}, 0, 'pre vremena se ne pokrece';
-	is $s->{timers}[-1]{seconds}, 60, 'planirano za minut';
+	is $s->{runs}, 0, 'does not start before the time';
+	is $s->{timers}[-1]{seconds}, 60, 'planned in a minute';
 	$s->{now}{hhmm} = '04:00';
 	fire($s);
-	is $s->{runs}, 1, 'pokrece se u zadato vreme';
-	is $s->{last}, '2026-11-11', 'zapisan dan';
-	is $s->{timers}[-1]{seconds}, 86400, 'sledeci dan';
+	is $s->{runs}, 1, 'starts at the set time';
+	is $s->{last}, '2026-11-11', 'day recorded';
+	is $s->{timers}[-1]{seconds}, 86400, 'next day';
 }
 
 {
 	my $s = setup(hhmm => '09:00', last => '2026-11-10');
 	$s->{obj}->start;
-	is $s->{runs}, 1, 'nadoknada pri startu';
+	is $s->{runs}, 1, 'catch-up at startup';
 	my $d = setup(hhmm => '09:00', last => '2026-11-11');
 	$d->{obj}->start;
-	is $d->{runs}, 0, 'bez nadoknade ako je danas uradjeno';
-	is $d->{timers}[-1]{seconds}, 19 * 3600, 'planirano za sutra';
+	is $d->{runs}, 0, 'no catch-up if today is done';
+	is $d->{timers}[-1]{seconds}, 19 * 3600, 'planned for tomorrow';
 }
 
 {
 	my $s = setup(hhmm => '09:00', player => 0);
 	$s->{obj}->start;
-	is $s->{runs}, 0, 'bez plejera nema posla';
+	is $s->{runs}, 0, 'no player, no job';
 	for my $try (1 .. 6) {
-		is $s->{timers}[-1]{seconds}, 3600, "pokusaj $try posle sata";
+		is $s->{timers}[-1]{seconds}, 3600, "try $try after an hour";
 		fire($s);
 	}
-	is $s->{runs}, 0, 'i dalje bez plejera';
-	is $s->{last}, '2026-11-11', 'odustaje do sutra';
-	isnt $s->{timers}[-1]{seconds}, 3600, 'nema novih ponavljanja';
+	is $s->{runs}, 0, 'still no player';
+	is $s->{last}, '2026-11-11', 'gives up until tomorrow';
+	isnt $s->{timers}[-1]{seconds}, 3600, 'no new retries';
 }
 
 {
@@ -66,32 +66,32 @@ sub fire { my ($s) = @_; my $t = pop @{ $s->{timers} }; $t->{cb}->() }
 	$s->{obj}->start;
 	my @out;
 	$s->{obj}->run_now(sub { push @out, $_[0] });
-	is $s->{runs}, 1, 'run_now pokrece';
+	is $s->{runs}, 1, 'run_now starts';
 	$s->{obj}->run_now(sub { push @out, $_[0] });
-	is $s->{runs}, 1, 'drugi se ne pokrece';
-	is_deeply $out[0], { running => 1 }, 'javlja da traje';
+	is $s->{runs}, 1, 'a second one does not start';
+	is_deeply $out[0], { running => 1 }, 'reports that it is running';
 	$s->{pending}->({ ok => ['J'], failed => [] });
-	is_deeply $out[1], { ok => ['J'], failed => [] }, 'ishod';
+	is_deeply $out[1], { ok => ['J'], failed => [] }, 'result';
 }
 
 {
 	my $s = setup(hhmm => '09:00', last => '2026-11-11', hold => 1);
 	$s->{obj}->start;
-	ok !$s->{obj}->is_running, 'ne radi pre pokretanja';
+	ok !$s->{obj}->is_running, 'not running before start';
 	$s->{obj}->run_now(sub {});
-	ok $s->{obj}->is_running, 'radi dok traje';
+	ok $s->{obj}->is_running, 'running while it lasts';
 	$s->{pending}->({ ok => [], failed => [] });
-	ok !$s->{obj}->is_running, 'ne radi posle zavrsetka';
+	ok !$s->{obj}->is_running, 'not running after it finishes';
 }
 
 {
 	my $s = setup(hhmm => '04:00', last => '2026-11-10', hold => 1);
 	$s->{obj}->start;
-	is $s->{runs}, 1, 'zakazani posao traje';
+	is $s->{runs}, 1, 'the scheduled job is running';
 	my @out;
 	$s->{obj}->run_now(sub { push @out, $_[0] });
-	is $s->{runs}, 1, 'pokreni sada ne pravi drugi';
-	is_deeply $out[0], { running => 1 }, 'javlja da traje';
+	is $s->{runs}, 1, 'run now does not start a second one';
+	is_deeply $out[0], { running => 1 }, 'reports that it is running';
 }
 
 {
@@ -99,18 +99,18 @@ sub fire { my ($s) = @_; my $t = pop @{ $s->{timers} }; $t->{cb}->() }
 	$s->{obj}->start;
 	my @out;
 	$s->{obj}->run_now(sub { push @out, $_[0] });
-	is $s->{runs}, 0, 'run_now bez plejera ne pokrece';
-	is_deeply $out[0], { no_player => 1 }, 'run_now javlja da nema plejera';
+	is $s->{runs}, 0, 'run_now without a player does not start';
+	is_deeply $out[0], { no_player => 1 }, 'run_now reports there is no player';
 }
 
 {
 	my $s = setup(hhmm => '09:00', last => '2026-11-11');
-	$s->{obj}->{run_job} = sub { die "kvar\n" };
+	$s->{obj}->{run_job} = sub { die "broken\n" };
 	$s->{obj}->start;
 	my @out;
 	$s->{obj}->run_now(sub { push @out, $_[0] });
-	ok !$s->{obj}->is_running, 'izuzetak oslobadja posao';
-	is $out[0]{failed}[0]{error}, "kvar\n", 'izuzetak je u ishodu';
+	ok !$s->{obj}->is_running, 'an exception frees the job';
+	is $out[0]{failed}[0]{error}, "broken\n", 'the exception is in the result';
 }
 
 {
@@ -118,19 +118,19 @@ sub fire { my ($s) = @_; my $t = pop @{ $s->{timers} }; $t->{cb}->() }
 	$s->{obj}->start;
 	$s->{obj}->run_now(sub {});
 	$s->{pending}->({ ok => [], failed => [{ name => 'J', error => 'x' }] });
-	is $s->{last}, '2026-11-10', 'neuspeo rucni posao ne oznacava dan';
+	is $s->{last}, '2026-11-10', 'a failed manual job does not mark the day';
 	$s->{obj}->run_now(sub {});
 	$s->{pending}->({ ok => ['J'], failed => [] });
-	is $s->{last}, '2026-11-11', 'uspeo rucni posao oznacava dan';
+	is $s->{last}, '2026-11-11', 'a successful manual job marks the day';
 }
 
 {
 	my $s = setup(hhmm => '09:00', last => '2026-11-10', hold => 1);
 	$s->{obj}->start;
-	is $s->{runs}, 1, 'posao traje';
+	is $s->{runs}, 1, 'the job is running';
 	$s->{now} = { date => '2026-11-12', hhmm => '00:10' };
 	$s->{obj}->_fire;
-	is $s->{timers}[-1]{seconds}, 60, 'dok posao traje, ponovna provera uskoro';
+	is $s->{timers}[-1]{seconds}, 60, 'while the job runs, check again soon';
 }
 
 {
@@ -138,7 +138,7 @@ sub fire { my ($s) = @_; my $t = pop @{ $s->{timers} }; $t->{cb}->() }
 	$s->{obj}->start;
 	$s->{runTime} = '03:30';
 	$s->{obj}->_plan;
-	is $s->{cancelled}, 1, 'novi tajmer otkazuje stari';
+	is $s->{cancelled}, 1, 'a new timer cancels the old one';
 }
 
 {
@@ -146,7 +146,7 @@ sub fire { my ($s) = @_; my $t = pop @{ $s->{timers} }; $t->{cb}->() }
 	$s->{obj}->start;
 	my $before = $s->{timers}[-1]{seconds};
 	$s->{obj}->reschedule;
-	is $s->{timers}[-1]{seconds}, $before, 'cuvanje ne prekida ponovne pokusaje';
+	is $s->{timers}[-1]{seconds}, $before, 'saving does not stop the retries';
 }
 
 {
@@ -154,8 +154,8 @@ sub fire { my ($s) = @_; my $t = pop @{ $s->{timers} }; $t->{cb}->() }
 	$s->{obj}->start;
 	$s->{runTime} = '03:30';
 	$s->{obj}->reschedule;
-	is $s->{cancelled}, 1, 'stari tajmer otkazan';
-	is $s->{timers}[-1]{seconds}, 1800, 'novo vreme vazi';
+	is $s->{cancelled}, 1, 'old timer cancelled';
+	is $s->{timers}[-1]{seconds}, 1800, 'the new time applies';
 }
 
 done_testing;

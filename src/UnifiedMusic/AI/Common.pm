@@ -1,6 +1,6 @@
 package Plugins::UnifiedMusic::AI::Common;
 
-# Zajednicki delovi AI adaptera. Bez zavisnosti od Lyrion-a.
+# Shared parts of the AI adapters. No dependency on Lyrion.
 
 use strict;
 use warnings;
@@ -64,9 +64,9 @@ sub parse_suggestions {
 		next unless ref $item eq 'HASH';
 		next unless defined $item->{artist} && $item->{artist} =~ /\S/ && defined $item->{title} && $item->{title} =~ /\S/;
 		my %suggestion = (artist => $item->{artist}, title => $item->{title});
-		# Uobicajeno trajanje pomaze da se od istoimenih verzija izabere prava.
+		# The usual duration helps choose the right one among versions with the same name.
 		$suggestion{minutes} = $item->{minutes} + 0 if defined $item->{minutes} && $item->{minutes} =~ /^\d+(?:\.\d+)?$/ && $item->{minutes} > 0;
-		# Kompozitor postoji samo za klasiku; po njemu se trazi bilo koji izvodjac istog dela.
+		# The composer exists only for classical music; it is used to look for any performer of the same work.
 		$suggestion{composer} = $item->{composer} if defined $item->{composer} && !ref $item->{composer} && $item->{composer} =~ /\S/;
 		push @list, \%suggestion;
 	}
@@ -82,7 +82,7 @@ sub redact {
 	return $text;
 }
 
-# Pravi odgovor za adapter iz statusa, tela i teksta greske HTTP klijenta.
+# Builds the adapter answer from the status, body and error text of the HTTP client.
 sub http_response {
 	my ($code, $body, $error) = @_;
 
@@ -90,7 +90,7 @@ sub http_response {
 	return { error => length($error // '') ? $error : 'Network error.' };
 }
 
-# Vraca gresku za neuspeo HTTP odgovor ili undef ako je odgovor uspesan.
+# Returns an error for a failed HTTP answer, or undef if the answer succeeded.
 sub http_error {
 	my ($response, $key) = @_;
 

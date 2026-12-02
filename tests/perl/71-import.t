@@ -19,11 +19,11 @@ my $json = JSON::PP->new->utf8->canonical;
 # --- Prompt ---
 {
 	my $prompt = Plugins::UnifiedMusic::Import::Prompt::build("1. Hiromi - Spark\n");
-	like $prompt->{user}, qr/Hiromi - Spark/, 'tekst je u zahtevu';
-	like $prompt->{system}, qr/representative/, 'uputstvo za izvodjace';
+	like $prompt->{user}, qr/Hiromi - Spark/, 'the text is in the request';
+	like $prompt->{system}, qr/representative/, 'instruction for performers';
 	my $schema = Plugins::UnifiedMusic::Import::Prompt::schema();
 	is_deeply [sort @{ $schema->{properties}{items}{items}{required} }], [sort keys %{ $schema->{properties}{items}{items}{properties} }],
-		'sva polja su obavezna (strogi OpenAI)';
+		'all fields are required (strict OpenAI)';
 
 	my $parse = \&Plugins::UnifiedMusic::Import::Prompt::parse;
 	my $answer = $parse->($json->encode({ name => '  HiFi   test ', items => [
@@ -31,65 +31,65 @@ my $json = JSON::PP->new->utf8->canonical;
 		{ type => 'album', artist => 'Hiromi', title => 'Spark', album => '', artist_only => JSON::PP::true, alternatives => ['Voice', 'spark', 'Place to Be', 'Alive'] },
 		{ type => 'album', artist => 'Hiromi', title => 'Spark', album => '', artist_only => JSON::PP::true, alternatives => [] },
 		{ type => 'track', artist => '', title => 'X', album => '', artist_only => JSON::PP::false, alternatives => [] },
-		'nije objekat',
+		'not an object',
 	] }));
 	my $list = $answer->{list};
-	is $list->{name}, 'HiFi test', 'naziv bez viska razmaka';
-	is scalar @{ $list->{items} }, 2, 'prazne i ponovljene stavke se izbacuju';
-	is $list->{items}[0]{album}, 'The Pretender', 'album pesme';
-	ok !$list->{items}[0]{artist_only}, 'pesma nije samo izvodjac';
-	ok $list->{items}[1]{artist_only}, 'samo izvodjac';
-	is_deeply $list->{items}[1]{alternatives}, ['Voice', 'Place to Be', 'Alive'], 'najvise tri alternative, bez ponavljanja naslova';
-	is $parse->('nije json'), undef, 'neispravan odgovor';
+	is $list->{name}, 'HiFi test', 'name without extra spaces';
+	is scalar @{ $list->{items} }, 2, 'empty and repeated items are dropped';
+	is $list->{items}[0]{album}, 'The Pretender', 'track album';
+	ok !$list->{items}[0]{artist_only}, 'a track is not artist only';
+	ok $list->{items}[1]{artist_only}, 'artist only';
+	is_deeply $list->{items}[1]{alternatives}, ['Voice', 'Place to Be', 'Alive'], 'at most three alternatives, no repeated titles';
+	is $parse->('not json'), undef, 'bad answer';
 }
 
 # --- Match ---
 {
 	my $want = { artist => 'Miles Davis', title => 'So What' };
-	is score($want, { artist => 'Miles Davis', title => 'So What' }), 1, 'tacno';
-	cmp_ok score($want, { artist => 'Miles Davis', title => 'So What (feat. John Coltrane, Cannonball Adderley & Bill Evans)' }), '>=', 0.9, 'feat u zagradi';
-	is score($want, { artist => 'Joe Henderson', title => 'So What (Miles Davis)' }), 0, 'drugi izvodjac';
-	cmp_ok score({ artist => 'Harry Belafonte', title => 'Jamaica Farewell (Live)' }, { artist => 'Harry Belafonte', title => 'Jamaica Farewell - Live' }), '>=', 0.9, 'Live na dva nacina';
-	cmp_ok score({ artist => 'JD Beck and DOMi', title => 'NOT TiGHT' }, { artist => 'DOMi & JD BECK', title => 'NOT TiGHT' }), '>=', 0.99, 'izvodjaci obrnutim redom';
-	cmp_ok score({ artist => 'Howard Griffiths / Royal Phil', title => 'Kol Nidrei, Op. 47' }, { artist => 'Royal Philharmonic Orchestra', title => 'Kol Nidrei, Op. 47' }), '>=', 0.99, 'skraceni orkestar';
-	is score({ artist => 'Queen', title => 'Innuendo' }, { artist => 'Queensryche', title => 'Innuendo' }), 0, 'pocetak reci nije izvodjac';
-	is score({ artist => 'The Aristocrats', title => 'Culture Clash' }, { artist => 'The Beatles', title => 'Culture Clash' }), 0, 'samo "the" nije dovoljno';
+	is score($want, { artist => 'Miles Davis', title => 'So What' }), 1, 'exact';
+	cmp_ok score($want, { artist => 'Miles Davis', title => 'So What (feat. John Coltrane, Cannonball Adderley & Bill Evans)' }), '>=', 0.9, 'feat in brackets';
+	is score($want, { artist => 'Joe Henderson', title => 'So What (Miles Davis)' }), 0, 'another artist';
+	cmp_ok score({ artist => 'Harry Belafonte', title => 'Jamaica Farewell (Live)' }, { artist => 'Harry Belafonte', title => 'Jamaica Farewell - Live' }), '>=', 0.9, 'Live written two ways';
+	cmp_ok score({ artist => 'JD Beck and DOMi', title => 'NOT TiGHT' }, { artist => 'DOMi & JD BECK', title => 'NOT TiGHT' }), '>=', 0.99, 'artists in reverse order';
+	cmp_ok score({ artist => 'Howard Griffiths / Royal Phil', title => 'Kol Nidrei, Op. 47' }, { artist => 'Royal Philharmonic Orchestra', title => 'Kol Nidrei, Op. 47' }), '>=', 0.99, 'shortened orchestra';
+	is score({ artist => 'Queen', title => 'Innuendo' }, { artist => 'Queensryche', title => 'Innuendo' }), 0, 'the start of a word is not the artist';
+	is score({ artist => 'The Aristocrats', title => 'Culture Clash' }, { artist => 'The Beatles', title => 'Culture Clash' }), 0, '"the" alone is not enough';
 	is score({ artist => 'Jos van Immerseel', title => 'Symphony No. 4 in B-flat Major, Op. 60: I. Adagio - Allegro vivace' },
-		{ artist => 'Anima Eterna Brugge, Jos van Immerseel', title => 'Symphony No. 5 in C Minor, Op. 67: I. Allegro con brio' }), 0, 'drugi broj simfonije';
+		{ artist => 'Anima Eterna Brugge, Jos van Immerseel', title => 'Symphony No. 5 in C Minor, Op. 67: I. Allegro con brio' }), 0, 'another symphony number';
 	cmp_ok score({ artist => 'Jos van Immerseel', title => 'Symphony No. 4 in B-flat Major, Op. 60: I. Adagio - Allegro vivace' },
-		{ artist => 'Anima Eterna Brugge, Jos van Immerseel', title => 'Symphony No. 4 in B-Flat Major, Op. 60: I. Adagio - Allegro vivace' }), '>=', 0.99, 'klasika, izvodjac u nizu';
-	is score({ artist => 'Hiromi', title => 'Spark' }, { artist => 'Hiromi', title => 'Voice' }), 0, 'drugi album';
+		{ artist => 'Anima Eterna Brugge, Jos van Immerseel', title => 'Symphony No. 4 in B-Flat Major, Op. 60: I. Adagio - Allegro vivace' }), '>=', 0.99, 'classical, performer in a list';
+	is score({ artist => 'Hiromi', title => 'Spark' }, { artist => 'Hiromi', title => 'Voice' }), 0, 'another album';
 
 	my $items = [
 		{ kind => 'track', artist => 'Miles Davis', title => 'So What (Live)', source => 'local' },
 		{ kind => 'album', artist => 'Miles Davis', title => 'So What', source => 'local' },
 		{ kind => 'track', artist => 'Miles Davis', title => 'So What', source => 'qobuz' },
 	];
-	is best({ artist => 'Miles Davis', title => 'So What' }, $items, 'track')->{item}{source}, 'qobuz', 'najbolja ocena pobedjuje';
-	is best({ artist => 'Nobody', title => 'So What' }, $items, 'track'), undef, 'nema pogotka';
+	is best({ artist => 'Miles Davis', title => 'So What' }, $items, 'track')->{item}{source}, 'qobuz', 'the best score wins';
+	is best({ artist => 'Nobody', title => 'So What' }, $items, 'track'), undef, 'no match';
 }
 
-# --- Klasika ---
+# --- Classical ---
 {
 	my $hindemith = { artist => 'Peter Hurford', title => 'Organ Sonata No. 1', composer => 'Paul Hindemith' };
-	is score($hindemith, { artist => 'Johann Sebastian Bach, Peter Hurford', title => 'Organ Sonata No. 1 in E-Flat Major, BWV 525: II. Adagio' }), 0, 'drugi kompozitor';
-	cmp_ok score($hindemith, { artist => 'Peter Hurford', title => 'Hindemith: Organ Sonata No. 1 (1937) - 3. Phantasie', album => 'Hindemith: Organ Sonatas' }), '>=', 0.6, 'kompozitor u naslovu';
+	is score($hindemith, { artist => 'Johann Sebastian Bach, Peter Hurford', title => 'Organ Sonata No. 1 in E-Flat Major, BWV 525: II. Adagio' }), 0, 'another composer';
+	cmp_ok score($hindemith, { artist => 'Peter Hurford', title => 'Hindemith: Organ Sonata No. 1 (1937) - 3. Phantasie', album => 'Hindemith: Organ Sonatas' }), '>=', 0.6, 'composer in the title';
 
 	my $bruch = { artist => 'Howard Griffiths / Royal Philharmonic Orchestra', title => 'Kol Nidrei, Op. 47', composer => 'Max Bruch' };
 	my $other = score($bruch, { artist => 'Max Bruch', title => 'Kol Nidrei, for Cello & Orchestra, Op. 47' });
-	cmp_ok $other, '>=', 0.6, 'drugi izvodjac prolazi kod klasike';
-	cmp_ok $other, '<', 0.8, '... ali sa nizom ocenom';
-	is score({ artist => 'X', title => 'Kol Nidrei, Op. 47' }, { artist => 'Max Bruch', title => 'Kol Nidrei, Op. 47' }), 0, 'van klasike drugi izvodjac ne prolazi';
+	cmp_ok $other, '>=', 0.6, 'another performer passes for classical';
+	cmp_ok $other, '<', 0.8, '... but with a lower score';
+	is score({ artist => 'X', title => 'Kol Nidrei, Op. 47' }, { artist => 'Max Bruch', title => 'Kol Nidrei, Op. 47' }), 0, 'outside classical another performer does not pass';
 
 	my $found = best($bruch, [
 		{ kind => 'track', artist => 'Steven Isserlis', title => 'Bruch: Kol Nidrei, Op. 47' },
 		{ kind => 'track', artist => 'Royal Philharmonic Orchestra', title => 'Kol Nidrei, for Cello & Orchestra, Op. 47', album => 'Bruch' },
 	], 'track');
-	is $found->{item}{artist}, 'Royal Philharmonic Orchestra', 'trazeni izvodjac ispred boljeg naslova drugog izvodjaca';
+	is $found->{item}{artist}, 'Royal Philharmonic Orchestra', 'the wanted performer before a better title by another performer';
 
-	is_deeply Plugins::UnifiedMusic::Import::Match::movement_key('Symphony No. 4 in B-flat Major, Op. 60: IV. Allegro ma non troppo'), [4, ''], 'rimski stav';
-	is_deeply Plugins::UnifiedMusic::Import::Match::movement_key('Hindemith: Organ Sonata No. 1 (1937) - 3b. Ruhig Bewegt'), [3, 'b'], 'arapski stav sa slovom';
-	is_deeply Plugins::UnifiedMusic::Import::Match::movement_key('So What'), [9999, ''], 'bez stava';
+	is_deeply Plugins::UnifiedMusic::Import::Match::movement_key('Symphony No. 4 in B-flat Major, Op. 60: IV. Allegro ma non troppo'), [4, ''], 'Roman movement';
+	is_deeply Plugins::UnifiedMusic::Import::Match::movement_key('Hindemith: Organ Sonata No. 1 (1937) - 3b. Ruhig Bewegt'), [3, 'b'], 'Arabic movement with a letter';
+	is_deeply Plugins::UnifiedMusic::Import::Match::movement_key('So What'), [9999, ''], 'no movement';
 }
 
 {
@@ -101,7 +101,7 @@ my $json = JSON::PP->new->utf8->canonical;
 	my @out;
 	$resolver->resolve([{ type => 'track', artist => 'Peter Hurford', title => 'Organ Sonata No. 1', composer => 'Paul Hindemith', whole_work => 1,
 		search => 'Hurford Hindemith Organ Sonata 1', alternatives => [] }], sub { push @out, $_[0] });
-	is_deeply $out[0][0]{found}{urls}, ['q://1', 'q://2', 'q://4', 'q://3'], 'ceo komad, stavovi po redu, bez drugog kompozitora';
+	is_deeply $out[0][0]{found}{urls}, ['q://1', 'q://2', 'q://4', 'q://3'], 'whole piece, movements in order, no other composer';
 
 	($resolver, my $searches) = make_resolver(
 		qobuz => {
@@ -111,14 +111,14 @@ my $json = JSON::PP->new->utf8->canonical;
 	);
 	@out = ();
 	$resolver->resolve([{ type => 'track', artist => 'Howard Griffiths', title => 'Kol Nidrei, Op. 47', composer => 'Max Bruch', search => 'Bruch Kol Nidrei', alternatives => [] }], sub { push @out, $_[0] });
-	is_deeply $out[0][0]{found}{urls}, ['q://hg'], 'drugi upit nalazi trazenog izvodjaca';
-	ok !$out[0][0]{found}{other_performer}, 'nije drugi izvodjac';
+	is_deeply $out[0][0]{found}{urls}, ['q://hg'], 'the second query finds the wanted performer';
+	ok !$out[0][0]{found}{other_performer}, 'not another performer';
 
 	($resolver) = make_resolver(qobuz => { 'Bruch Kol Nidrei' => [{ kind => 'track', artist => 'Max Bruch', title => 'Kol Nidrei, Op. 47', source => 'qobuz', play => { url => 'q://bruch' } }] });
 	@out = ();
 	$resolver->resolve([{ type => 'track', artist => 'Howard Griffiths', title => 'Kol Nidrei, Op. 47', composer => 'Max Bruch', search => 'Bruch Kol Nidrei', alternatives => [] }], sub { push @out, $_[0] });
-	is_deeply $out[0][0]{found}{urls}, ['q://bruch'], 'na kraju snimak drugog izvodjaca';
-	ok $out[0][0]{found}{other_performer}, 'oznacen kao drugi izvodjac';
+	is_deeply $out[0][0]{found}{urls}, ['q://bruch'], 'in the end, a recording by another performer';
+	ok $out[0][0]{found}{other_performer}, 'marked as another performer';
 }
 
 {
@@ -131,15 +131,15 @@ my $json = JSON::PP->new->utf8->canonical;
 	);
 	my @out;
 	$resolver->resolve([{ type => 'album', artist => 'Sungazer', title => 'Sungazer', artist_only => 1, alternatives => ['Perihelion'] }], sub { push @out, $_[0] });
-	is $out[0][0]{found}{title}, 'Perihelion', 'singl ustupa mesto pravom albumu';
+	is $out[0][0]{found}{title}, 'Perihelion', 'a single gives way to the real album';
 
 	($resolver) = make_resolver(
 		qobuz => { 'Sungazer Sungazer' => [{ kind => 'album', artist => 'Sungazer', title => 'SUNGAZER', source => 'qobuz' }] },
 		albums => { SUNGAZER => ['q://single'] },
 	);
 	@out = ();
-	$resolver->resolve([{ type => 'album', artist => 'Sungazer', title => 'Sungazer', artist_only => 1, alternatives => ['Nema'] }], sub { push @out, $_[0] });
-	is_deeply $out[0][0]{found}{urls}, ['q://single'], 'bez alternative ostaje singl';
+	$resolver->resolve([{ type => 'album', artist => 'Sungazer', title => 'Sungazer', artist_only => 1, alternatives => ['Nothing'] }], sub { push @out, $_[0] });
+	is_deeply $out[0][0]{found}{urls}, ['q://single'], 'without an alternative the single stays';
 }
 
 {
@@ -153,9 +153,9 @@ my $json = JSON::PP->new->utf8->canonical;
 	my @out;
 	$resolver->resolve([{ type => 'album', artist => 'Peter Hurford', title => 'Organ Sonata No. 1', composer => 'Paul Hindemith',
 		search => 'Hurford Hindemith Organ Sonata 1', alternatives => [] }], sub { push @out, $_[0] });
-	is $out[0][0]{type}, 'track', 'album koji ne postoji trazi se kao delo';
-	is_deeply $out[0][0]{found}{urls}, ['q://1', 'q://2'], 'svi stavovi dela';
-	ok grep({ /^track:/ } @$searches), 'druga pretraga je po pesmama';
+	is $out[0][0]{type}, 'track', 'an album that does not exist is searched as a work';
+	is_deeply $out[0][0]{found}{urls}, ['q://1', 'q://2'], 'all movements of the work';
+	ok grep({ /^track:/ } @$searches), 'the second search is by tracks';
 }
 
 # --- Album ---
@@ -166,9 +166,9 @@ my $json = JSON::PP->new->utf8->canonical;
 		{ text => 'Artist: Hiromi', params => { item_id => '1.2' } },
 		{ text => 'Album', presetParams => { favorites_url => 'tidal://album:2178485' } },
 	] };
-	is_deeply Plugins::UnifiedMusic::Import::Album::track_urls($menu), ['qobuz://42100943.flac', 'tidal://77647305.flc'], 'samo pesme albuma';
+	is_deeply Plugins::UnifiedMusic::Import::Album::track_urls($menu), ['qobuz://42100943.flac', 'tidal://77647305.flc'], 'album tracks only';
 	is_deeply Plugins::UnifiedMusic::Import::Album::disc_ids({ item_loop => [{ text => 'Disc 1', params => { item_id => 'a.1' } }, { text => 'CD 2', actions => { go => { params => { item_id => 'a.2' } } } }, { text => 'Credits', params => { item_id => 'x' } }] }),
-		['a.1', 'a.2'], 'podmeni diskova';
+		['a.1', 'a.2'], 'disc submenu';
 }
 
 # --- Resolver ---
@@ -203,15 +203,15 @@ sub make_resolver {
 	], sub { push @out, $_[0] });
 
 	my $results = $out[0];
-	is scalar @$results, 3, 'sve stavke imaju rezultat';
-	is_deeply $results->[0]{found}{urls}, ['file:///so-what.flac'], 'lokalna pesma';
-	is $results->[0]{found}{album}, 'Kind of Blue', 'album pesme se cuva';
-	ok !grep({ /^track:qobuz:Miles/ } @$searches), 'tacan lokalni pogodak ne zove servise';
-	is_deeply $results->[1]{found}{urls}, ['qobuz://1.flac', 'qobuz://2.flac', 'qobuz://3.flac'], 'album razvijen u pesme';
-	ok $results->[1]{artist_only}, 'oznaka reprezentativnog albuma';
-	ok !grep({ /Voice/ } @$searches), 'alternativa se ne trazi kad je prvi album nadjen';
-	ok $results->[2]{missing}, 'stavka koja nije nadjena';
-	is_deeply $progress, [[1, 3], [2, 3], [3, 3]], 'napredak';
+	is scalar @$results, 3, 'every item has a result';
+	is_deeply $results->[0]{found}{urls}, ['file:///so-what.flac'], 'local track';
+	is $results->[0]{found}{album}, 'Kind of Blue', 'the track album is kept';
+	ok !grep({ /^track:qobuz:Miles/ } @$searches), 'an exact local match does not call the services';
+	is_deeply $results->[1]{found}{urls}, ['qobuz://1.flac', 'qobuz://2.flac', 'qobuz://3.flac'], 'album expanded into tracks';
+	ok $results->[1]{artist_only}, 'representative album marker';
+	ok !grep({ /Voice/ } @$searches), 'the alternative is not searched when the first album is found';
+	ok $results->[2]{missing}, 'item that was not found';
+	is_deeply $progress, [[1, 3], [2, 3], [3, 3]], 'progress';
 }
 
 {
@@ -222,8 +222,8 @@ sub make_resolver {
 	);
 	my @out;
 	$resolver->resolve([{ type => 'album', artist => 'Hiromi', title => 'Spark', alternatives => ['Voice'] }], sub { push @out, $_[0] });
-	is $out[0][0]{found}{title}, 'Voice', 'album bez pesama -> alternativa';
-	is $out[0][0]{found}{source}, 'tidal', 'izvor alternative';
+	is $out[0][0]{found}{title}, 'Voice', 'album without tracks -> alternative';
+	is $out[0][0]{found}{source}, 'tidal', 'source of the alternative';
 }
 
 {
@@ -235,7 +235,7 @@ sub make_resolver {
 	);
 	my @out;
 	$resolver->resolve([{ type => 'track', artist => 'A', title => 'T', alternatives => [] }], sub { push @out, $_[0] });
-	is $out[0][0]{found}{source}, 'qobuz', 'tacan pogodak kasnijeg izvora je bolji od priblizng';
+	is $out[0][0]{found}{source}, 'qobuz', 'an exact match from a later source beats an approximate one';
 
 	($resolver) = make_resolver(
 		order => [qw(tidal local qobuz)],
@@ -244,7 +244,7 @@ sub make_resolver {
 	);
 	@out = ();
 	$resolver->resolve([{ type => 'track', artist => 'A', title => 'T', alternatives => [] }], sub { push @out, $_[0] });
-	is $out[0][0]{found}{source}, 'tidal', 'ista ocena -> redosled izvora';
+	is $out[0][0]{found}{source}, 'tidal', 'same score -> source order';
 }
 
 # --- Job ---
@@ -268,79 +268,79 @@ my $fusion = { name => 'Fusion', items => [{ type => 'album', artist => 'Hiromi'
 {
 	my $adapter = FakeAdapter->new({ error => 'HTTP 500', retryable => 1 }, { list => { %$fusion } });
 	my @out;
-	Plugins::UnifiedMusic::Import::Job::extract({ adapter => $adapter, model => 'm', api_key => 'k', text => 'lista', date => '2026-11-13' }, sub { push @out, $_[0] });
-	is scalar @{ $adapter->{requests} }, 2, 'ponovljen zahtev posle privremene greske';
-	is $adapter->{requests}[0]{schema_name}, 'listening_list', 'sema liste';
-	is $out[0]{list}{name}, 'Fusion', 'predlog naziva od modela';
-	is scalar @{ $out[0]{list}{items} }, 2, 'stavke za pregled';
+	Plugins::UnifiedMusic::Import::Job::extract({ adapter => $adapter, model => 'm', api_key => 'k', text => 'list', date => '2026-11-13' }, sub { push @out, $_[0] });
+	is scalar @{ $adapter->{requests} }, 2, 'request repeated after a temporary error';
+	is $adapter->{requests}[0]{schema_name}, 'listening_list', 'list schema';
+	is $out[0]{list}{name}, 'Fusion', 'name suggested by the model';
+	is scalar @{ $out[0]{list}{items} }, 2, 'items for review';
 
 	@out = ();
 	Plugins::UnifiedMusic::Import::Job::extract({ adapter => FakeAdapter->new({ list => { name => '  ', items => [{ type => 'track', artist => 'A', title => 'B' }] } }), text => 'x', date => '2026-11-13' }, sub { push @out, $_[0] });
-	is $out[0]{list}{name}, 'Imported list 2026-11-13', 'naziv kad ga model ne predlozi';
+	is $out[0]{list}{name}, 'Imported list 2026-11-13', 'name when the model does not suggest one';
 }
 
 {
 	my (@created, @out, @progress);
 	Plugins::UnifiedMusic::Import::Job::build({
-		list => $fusion, target => { name => '  Moja   lista ' }, resolver => FakeResolver->new($results3), date => '2026-11-13', model => 'm',
+		list => $fusion, target => { name => '  My   list ' }, resolver => FakeResolver->new($results3), date => '2026-11-13', model => 'm',
 		create => sub { push @created, [@_[0, 1]]; $_[2]->({ id => 7, name => "$_[0] (2)" }) },
-		append => sub { die 'ne sme' },
+		append => sub { die 'must not' },
 		progress => sub { push @progress, $_[0]{stage} },
 	}, sub { push @out, $_[0] });
-	is $created[0][0], 'Moja lista', 'naziv koji je korisnik izmenio';
-	is_deeply $created[0][1], ['q://1', 'q://2'], 'adrese bez ponavljanja';
-	is $out[0]{name}, 'Moja lista (2)', 'stvarni naziv plejliste';
-	is $out[0]{playlist_id}, 7, 'id plejliste';
-	is_deeply [@{ $out[0] }{qw(found total tracks)}], [2, 3, 2], 'nadjeno, ukupno, pesama';
-	ok !$out[0]{appended}, 'nova plejlista';
-	is_deeply \@progress, [qw(searching saving)], 'faze';
+	is $created[0][0], 'My list', 'name edited by the user';
+	is_deeply $created[0][1], ['q://1', 'q://2'], 'addresses without repeats';
+	is $out[0]{name}, 'My list (2)', 'actual playlist name';
+	is $out[0]{playlist_id}, 7, 'playlist id';
+	is_deeply [@{ $out[0] }{qw(found total tracks)}], [2, 3, 2], 'found, total, tracks';
+	ok !$out[0]{appended}, 'new playlist';
+	is_deeply \@progress, [qw(searching saving)], 'phases';
 
 	(@created, @out) = ();
 	Plugins::UnifiedMusic::Import::Job::build({
 		list => $fusion, target => { name => '' }, resolver => FakeResolver->new($results3), date => 'd',
 		create => sub { push @created, $_[0]; $_[2]->({ id => 1, name => $_[0] }) },
 	}, sub { push @out, $_[0] });
-	is $created[0], 'Fusion', 'prazan naziv -> predlog modela';
+	is $created[0], 'Fusion', 'empty name -> the model\'s suggestion';
 
 	my @appended;
 	@out = ();
 	Plugins::UnifiedMusic::Import::Job::build({
 		list => $fusion, target => { id => 42, name => 'Jazz favorites' }, resolver => FakeResolver->new($results3), date => 'd',
-		create => sub { die 'ne sme' },
+		create => sub { die 'must not' },
 		append => sub { push @appended, [@_[0, 1]]; $_[2]->({ id => $_[0] }) },
 	}, sub { push @out, $_[0] });
-	is_deeply \@appended, [[42, ['q://1', 'q://2']]], 'dopuna postojece plejliste';
-	is $out[0]{name}, 'Jazz favorites', 'naziv postojece plejliste';
-	is $out[0]{playlist_id}, 42, 'id postojece plejliste';
-	ok $out[0]{appended}, 'oznaka dopune';
+	is_deeply \@appended, [[42, ['q://1', 'q://2']]], 'adding to an existing playlist';
+	is $out[0]{name}, 'Jazz favorites', 'name of the existing playlist';
+	is $out[0]{playlist_id}, 42, 'id of the existing playlist';
+	ok $out[0]{appended}, 'append marker';
 }
 
 {
 	my @out;
 	Plugins::UnifiedMusic::Import::Job::extract({ adapter => FakeAdapter->new, text => '  ' }, sub { push @out, $_[0] });
-	like $out[0]{error}, qr/Paste/, 'prazan tekst';
+	like $out[0]{error}, qr/Paste/, 'empty text';
 
 	@out = ();
 	Plugins::UnifiedMusic::Import::Job::build({
 		list => { name => 'N', items => [{ type => 'track', artist => 'A', title => 'B' }] },
 		resolver => FakeResolver->new([{ type => 'track', artist => 'A', title => 'B', missing => 1 }]),
-		target => { name => 'Moja' }, create => sub { die 'ne sme' },
+		target => { name => 'Mine' }, create => sub { die 'must not' },
 	}, sub { push @out, $_[0] });
-	like $out[0]{error}, qr/None of the 1/, 'nista nije nadjeno';
-	is scalar @{ $out[0]{items} }, 1, 'stavke ostaju za pregled';
+	like $out[0]{error}, qr/None of the 1/, 'nothing found';
+	is scalar @{ $out[0]{items} }, 1, 'the items stay for review';
 
 	@out = ();
 	my $adapter = FakeAdapter->new({ list => { name => 'N', items => [] }, raw => '{}' }, { list => { name => 'N', items => [{ type => 'track', artist => 'A', title => 'B' }] } });
 	Plugins::UnifiedMusic::Import::Job::extract({ adapter => $adapter, text => 'x' }, sub { push @out, $_[0] });
-	is scalar @{ $adapter->{requests} }, 2, 'prazna lista se ponavlja jednom';
-	is scalar @{ $out[0]{list}{items} }, 1, 'drugi pokusaj uspeva';
+	is scalar @{ $adapter->{requests} }, 2, 'an empty list is repeated once';
+	is scalar @{ $out[0]{list}{items} }, 1, 'the second try succeeds';
 
 	@out = ();
 	Plugins::UnifiedMusic::Import::Job::extract({ adapter => FakeAdapter->new({ error => 'HTTP 401', retryable => 0 }), text => 'x' }, sub { push @out, $_[0] });
-	like $out[0]{error}, qr/HTTP 401/, 'greska modela';
+	like $out[0]{error}, qr/HTTP 401/, 'model error';
 }
 
-# --- Adapteri sa semom liste ---
+# --- Adapters with the list schema ---
 {
 	my $text = $json->encode({ name => 'N', items => [{ type => 'track', artist => 'A', title => 'B', album => '', artist_only => JSON::PP::false, alternatives => [] }] });
 	my $request = {
@@ -351,44 +351,44 @@ my $fusion = { name => 'Fusion', items => [{ type => 'album', artist => 'Hiromi'
 	my (@req, @done);
 	Plugins::UnifiedMusic::AI::Anthropic->new(http => sub { push @req, $_[0]; $_[1]->({ status => 200, body => $json->encode({ stop_reason => 'end_turn', content => [{ type => 'text', text => $text }] }) }) })
 		->suggest($request, sub { push @done, $_[0] });
-	ok $json->decode($req[0]{body})->{output_config}{format}{schema}{properties}{items}, 'anthropic salje semu liste';
-	is $done[0]{list}{items}[0]{title}, 'B', 'anthropic vraca listu';
+	ok $json->decode($req[0]{body})->{output_config}{format}{schema}{properties}{items}, 'anthropic sends the list schema';
+	is $done[0]{list}{items}[0]{title}, 'B', 'anthropic returns the list';
 
 	(@req, @done) = ();
 	Plugins::UnifiedMusic::AI::OpenAI->new(http => sub { push @req, $_[0]; $_[1]->({ status => 200, body => $json->encode({ status => 'completed', output => [{ type => 'message', content => [{ type => 'output_text', text => $text }] }] }) }) })
 		->suggest($request, sub { push @done, $_[0] });
-	is $json->decode($req[0]{body})->{text}{format}{name}, 'listening_list', 'openai naziv seme';
-	is $done[0]{list}{name}, 'N', 'openai vraca listu';
+	is $json->decode($req[0]{body})->{text}{format}{name}, 'listening_list', 'openai schema name';
+	is $done[0]{list}{name}, 'N', 'openai returns the list';
 }
 
 # --- History ---
 {
 	my $dir = tempdir(CLEANUP => 1);
 	my $history = Plugins::UnifiedMusic::Import::History->new(file => "$dir/x/imports.json");
-	is_deeply $history->list, [], 'prazna istorija';
+	is_deeply $history->list, [], 'empty history';
 	$history->add({ id => "id$_", name => "N$_" }) for 1 .. 35;
-	is scalar @{ $history->list }, 30, 'cuva se poslednjih 30';
-	is $history->list->[0]{id}, 'id35', 'najnoviji prvi';
-	is $history->get('id20')->{name}, 'N20', 'trazenje po id';
-	ok $history->remove('id20'), 'brisanje';
-	ok !$history->remove('id20'), 'drugo brisanje nema efekta';
-	is $history->get('id20'), undef, 'obrisan';
+	is scalar @{ $history->list }, 30, 'the last 30 are kept';
+	is $history->list->[0]{id}, 'id35', 'newest first';
+	is $history->get('id20')->{name}, 'N20', 'lookup by id';
+	ok $history->remove('id20'), 'delete';
+	ok !$history->remove('id20'), 'a second delete has no effect';
+	is $history->get('id20'), undef, 'deleted';
 }
 
-# --- Dopuna plejliste ide u isti zapis; stari razdvojeni zapisi se spajaju ---
+# --- Adding to a playlist goes into the same record; old separate records are merged ---
 {
 	my $dir = tempdir(CLEANUP => 1);
 	my $history = Plugins::UnifiedMusic::Import::History->new(file => "$dir/imports.json");
 	$history->add({ id => 'a', name => 'Jazz', playlist_id => 7, found => 3, total => 3, tracks => 24, created => 1, items => [{ title => 'A' }] });
-	$history->add({ id => 'b', name => 'Druga', playlist_id => 8, found => 1, total => 1, tracks => 5, created => 2, items => [{ title => 'B' }] });
+	$history->add({ id => 'b', name => 'Second', playlist_id => 8, found => 1, total => 1, tracks => 5, created => 2, items => [{ title => 'B' }] });
 	my $saved = $history->add_to_playlist({ id => 'c', name => 'Jazz', playlist_id => 7, appended => 1, found => 1, total => 2, tracks => 7, created => 3, date => 'D', items => [{ title => 'C' }, { title => 'C2' }] });
-	is $saved->{id}, 'a', 'dopuna zadrzava zapis plejliste';
-	is scalar @{ $history->list }, 2, 'nema novog zapisa';
-	is $history->list->[0]{id}, 'a', 'dopunjena lista ide na vrh';
-	is_deeply [map { $_->{title} } @{ $saved->{items} }], ['A', 'C', 'C2'], 'stavke se nadovezuju';
-	is_deeply [@$saved{qw(found total tracks date)}], [4, 5, 31, 'D'], 'zbir brojeva i novi datum';
-	ok !$saved->{appended}, 'lista napravljena uvozom ostaje obicna';
-	is $history->add_to_playlist({ id => 'd', name => 'Tudja', playlist_id => 9, appended => 1, items => [] })->{id}, 'd', 'prva dopuna druge plejliste je novi zapis';
+	is $saved->{id}, 'a', 'adding keeps the playlist\'s record';
+	is scalar @{ $history->list }, 2, 'no new record';
+	is $history->list->[0]{id}, 'a', 'the extended list goes to the top';
+	is_deeply [map { $_->{title} } @{ $saved->{items} }], ['A', 'C', 'C2'], 'items are appended';
+	is_deeply [@$saved{qw(found total tracks date)}], [4, 5, 31, 'D'], 'sum of the counts and the new date';
+	ok !$saved->{appended}, 'a list made by import stays a plain one';
+	is $history->add_to_playlist({ id => 'd', name => 'Other', playlist_id => 9, appended => 1, items => [] })->{id}, 'd', 'the first addition to another playlist is a new record';
 
 	my $old = Plugins::UnifiedMusic::Import::History->new(file => "$dir/old.json");
 	$old->add($_) for
@@ -397,15 +397,15 @@ my $fusion = { name => 'Fusion', items => [{ type => 'album', artist => 'Hiromi'
 		{ id => 'x2', name => 'H', playlist_id => 1, appended => 1, found => 9, total => 9, tracks => 79, created => 12, items => [{ title => 2 }] },
 		{ id => 'x3', name => 'H', playlist_id => 1, appended => 1, found => 17, total => 20, tracks => 182, created => 13, items => [{ title => 3 }] },
 		{ id => 'e',  name => 'E', error => 'x', created => 14 };
-	ok $old->compact, 'spajanje starih zapisa';
-	is_deeply [map { $_->{id} } @{ $old->list }], ['e', 'x1', 'y'], 'jedan zapis po plejlisti, po vremenu';
-	is_deeply [@{ $old->get('x1') }{qw(found total tracks)}], [38, 41, 343], 'zbir';
-	is_deeply [map { $_->{title} } @{ $old->get('x1')->{items} }], [1, 2, 3], 'redosled stavki';
-	ok !$old->compact, 'drugi put nema izmena';
+	ok $old->compact, 'merging old records';
+	is_deeply [map { $_->{id} } @{ $old->list }], ['e', 'x1', 'y'], 'one record per playlist, by time';
+	is_deeply [@{ $old->get('x1') }{qw(found total tracks)}], [38, 41, 343], 'sum';
+	is_deeply [map { $_->{title} } @{ $old->get('x1')->{items} }], [1, 2, 3], 'item order';
+	ok !$old->compact, 'nothing changes the second time';
 
-	is $old->set_name('x1', 'Novo')->{name}, 'Novo', 'promena naziva';
-	is $old->get('x1')->{name}, 'Novo', 'naziv je zapisan';
-	is $old->set_name('nema', 'X'), undef, 'nepostojeci zapis';
+	is $old->set_name('x1', 'New')->{name}, 'New', 'name change';
+	is $old->get('x1')->{name}, 'New', 'the name is saved';
+	is $old->set_name('missing', 'X'), undef, 'record that does not exist';
 }
 
 done_testing;

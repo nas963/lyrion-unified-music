@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Instalira plugin Unified Music. Pokrece se kao root iz raspakovanog paketa:
+# Installs the Unified Music plugin. Run as root from the unpacked package:
 #   sudo bash install.sh
-# Plugin ide tamo gde ga stavlja i Lyrion (cache/InstalledPlugins) i upisuje se u Lyrion sa svojim
-# repozitorijumom, pa ga Lyrion posle azurira sam, kao bilo koji drugi plugin; ova skripta je potrebna
-# samo za prvu instalaciju. Lyrion stoji dok se menjaju plugin i podesavanja (reprodukcija se prekida).
+# The plugin goes where Lyrion puts it too (cache/InstalledPlugins) and is registered in Lyrion with its
+# repository, so Lyrion then updates it itself, like any other plugin; this script is needed
+# only for the first installation. Lyrion is stopped while the plugin and settings change (playback stops).
 set -euo pipefail
 
 STAGE="$(cd "$(dirname "$0")" && pwd)"
 PLUGINS=/var/lib/squeezeboxserver/cache/InstalledPlugins/Plugins
 MATERIAL="$PLUGINS/MaterialSkin"
 UNIFIED="$PLUGINS/UnifiedMusic"
-# rucne instalacije do 1.2.6 (Lyrion ih ne azurira)
+# manual installations up to 1.2.6 (Lyrion does not update them)
 OLD_UNIFIED="/usr/share/squeezeboxserver/Plugins/UnifiedMusic /var/lib/squeezeboxserver/Plugins/UnifiedMusic"
 EXT_PREFS=/var/lib/squeezeboxserver/prefs/plugin/extensions.prefs
 REPO_URL=https://nas963.github.io/lyrion-unified-music/repo.xml

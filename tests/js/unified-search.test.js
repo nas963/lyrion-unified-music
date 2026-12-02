@@ -18,7 +18,7 @@ function empty(missing, albums) {
     return { albums: albums || [], tracks: [], artists: [], works: [], playlists: [], missing: missing || [] };
 }
 
-test('grupa daje broj verzija i izvore', () => {
+test('a group gives the version count and sources', () => {
     const r = unifiedToBrowseItems(empty([], [group(3, ['local', 'qobuz', 'tidal'])]));
     assert.strictEqual(r.items[0].header, true);
     assert.strictEqual(r.items[1].versions.length, 3);
@@ -28,16 +28,16 @@ test('grupa daje broj verzija i izvore', () => {
     assert.strictEqual(r.missingNote, undefined);
 });
 
-test('jedna verzija koristi jedninu', () => {
+test('one version uses the singular', () => {
     const r = unifiedToBrowseItems(empty([], [group(1, ['qobuz'])]));
     assert.match(r.items[1].subtitle, /1 version\b/);
 });
 
-test('prazni tipovi nemaju zaglavlje', () => {
+test('empty types have no header', () => {
     assert.deepStrictEqual(unifiedToBrowseItems(empty()).items, []);
 });
 
-test('zaglavlja idu redom i imaju jedinstven id', () => {
+test('headers go in order and have a unique id', () => {
     const resp = empty([], [group(1, ['local'])]);
     resp.tracks = [group(2, ['qobuz'])];
     const items = unifiedToBrowseItems(resp).items;
@@ -45,19 +45,19 @@ test('zaglavlja idu redom i imaju jedinstven id', () => {
     assert.strictEqual(new Set(items.map(i => i.id)).size, items.length);
 });
 
-test('nedostajuci izvor', () => {
+test('missing source', () => {
     assert.match(unifiedToBrowseItems(empty(['tidal'])).missingNote, /TIDAL/);
     assert.match(unifiedToBrowseItems(empty(['local', 'qobuz'])).missingNote, /Local, Qobuz/);
 });
 
-test('ikonice izvora u podnaslovu preko getEmblem', () => {
+test('source icons in the subtitle through getEmblem', () => {
     const options = { emblemUrl: s => '/e/' + s, emblemBackground: () => '#123' };
     const r = unifiedToBrowseItems(empty([], [group(2, ['local', 'qobuz'])]), options);
     assert.match(r.items[1].subtitle, /src="\/e\/qobuz"/);
     assert.match(r.items[1].subtitle, /Local/);
 });
 
-test('tekst iz tagova se escape-uje', () => {
+test('text from tags is escaped', () => {
     const g = group(1, ['local']);
     g.title = '<b>A&B';
     g.artist = '<i>C';
@@ -66,7 +66,7 @@ test('tekst iz tagova se escape-uje', () => {
     assert.match(row.subtitle, /&lt;i&gt;C/);
 });
 
-test('duga sekcija se skracuje, sve stavke ostaju u allItems', () => {
+test('a long section is shortened, all items stay in allItems', () => {
     const groups = [];
     for (let i = 0; i < 5; ++i) {
         groups.push(group(1, ['qobuz']));
@@ -82,39 +82,39 @@ test('duga sekcija se skracuje, sve stavke ostaju u allItems', () => {
     assert.strictEqual(items.length, 5);
 });
 
-test('lokalni izvor ima emblem foldera', () => {
+test('the local source has a folder emblem', () => {
     const fs = require('node:fs');
     const path = require('node:path');
     assert.strictEqual(require('../../src/UnifiedMusic/HTML/EN/plugins/UnifiedMusic/material/unified-material.js').UNIFIED_LOCAL_EMBLEM.name, 'folder-local');
     assert.ok(fs.existsSync(path.join(__dirname, '../../src/UnifiedMusic/HTML/EN/plugins/UnifiedMusic/material/folder-local.svg')));
 });
 
-test('verzija sa emblemom nema tekst izvora', () => {
+test('a version with an emblem has no source text', () => {
     const v = [version('local', { year: 1959 })];
     const withEmblem = unifiedVersionItems({ versions: v }, { getEmblem: () => ({ name: 'x' }) });
     assert.doesNotMatch(withEmblem[0].subtitle, /Local/);
     assert.match(unifiedVersionItems({ versions: v })[0].subtitle, /Local/);
 });
 
-test('grupa i verzija bez omota dobijaju genericku sliku', () => {
+test('a group and a version without a cover get a generic image', () => {
     const g = group(1, ['local']);
     const opt = { defaultImage: '/default' };
     assert.strictEqual(unifiedToBrowseItems(empty([], [g]), opt).items[1].image, '/default');
     assert.strictEqual(unifiedVersionItems(g, opt)[0].image, '/default');
 });
 
-test('isti pojam ne ponistava pretragu u toku', () => {
+test('the same term does not cancel a search in progress', () => {
     assert.strictEqual(unifiedKeepCurrentSearch('Kind of Blue', 'Kind of Blue', true), true);
     assert.strictEqual(unifiedKeepCurrentSearch('  Kind   of Blue ', 'Kind of Blue', true), true);
 });
 
-test('novi pojam ili zavrsena pretraga idu dalje', () => {
+test('a new term or a finished search goes ahead', () => {
     assert.strictEqual(unifiedKeepCurrentSearch('Kind', 'Kind of Blue', true), false);
     assert.strictEqual(unifiedKeepCurrentSearch('Kind of Blue', 'Kind of Blue', false), false);
     assert.strictEqual(unifiedKeepCurrentSearch(undefined, 'Kind of Blue', true), false);
 });
 
-test('komande pustanja', () => {
+test('play commands', () => {
     assert.deepStrictEqual(playCommandFor({ play: { track_id: 5 } }), ['playlistcontrol', 'cmd:load', 'track_id:5']);
     assert.deepStrictEqual(playCommandFor({ play: { album_id: 7 } }), ['playlistcontrol', 'cmd:load', 'album_id:7']);
     assert.deepStrictEqual(playCommandFor({ play: { playlist_id: 9 } }), ['playlistcontrol', 'cmd:load', 'playlist_id:9']);
@@ -123,22 +123,22 @@ test('komande pustanja', () => {
     assert.deepStrictEqual(playCommandFor({ play: { item_id: 'a.1' } }), ['globalsearch', 'playlist', 'play', 'item_id:a.1']);
 });
 
-test('verzije imaju izvor, godinu i format', () => {
+test('versions have a source, year and format', () => {
     const items = unifiedVersionItems({ versions: [
-        version('local', { year: 1959, format: 'dsf', samplerate: 2822400, samplesize: 1, album: 'Boks' }),
+        version('local', { year: 1959, format: 'dsf', samplerate: 2822400, samplesize: 1, album: 'Box' }),
         version('qobuz', { year: 1997 }),
     ] });
     assert.strictEqual(items.length, 2);
     assert.match(items[0].subtitle, /Local/);
     assert.match(items[0].subtitle, /1959/);
     assert.match(items[0].subtitle, /DSF/);
-    assert.match(items[0].subtitle, /Boks/);
+    assert.match(items[0].subtitle, /Box/);
     assert.strictEqual(items[0].unifiedVersion.source, 'local');
     assert.match(items[1].subtitle, /Qobuz/);
     assert.notStrictEqual(items[0].id, items[1].id);
 });
 
-test('verzije izvodjaca otvaraju izvodjaca umesto pustanja', () => {
+test('artist versions open the artist instead of playing', () => {
     const items = unifiedVersionItems({ kind: 'artist', versions: [
         { source: 'local', title: 'Miles Davis', play: { artist_id: 11 } },
         { source: 'tidal', title: 'Miles Davis', play: { item_id: 'z.1' } },
@@ -151,7 +151,7 @@ test('verzije izvodjaca otvaraju izvodjaca umesto pustanja', () => {
     assert.ok(items[1].params.includes('menu:1'));
 });
 
-test('izvodjac u listi nosi tip za stranicu verzija', () => {
+test('an artist in the list carries the type for the versions page', () => {
     const resp = empty();
     resp.artists = [{ title: 'Miles Davis', sources: ['local'], versions: [{ source: 'local', title: 'Miles Davis', play: { artist_id: 1 } }] }];
     assert.strictEqual(unifiedToBrowseItems(resp).items[1].kind, 'artist');

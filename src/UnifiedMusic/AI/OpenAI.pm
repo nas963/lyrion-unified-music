@@ -1,6 +1,6 @@
 package Plugins::UnifiedMusic::AI::OpenAI;
 
-# Adapter za OpenAI Responses API. HTTP se ubacuje.
+# Adapter for the OpenAI Responses API. HTTP is injected.
 
 use strict;
 use warnings;
@@ -14,7 +14,7 @@ sub new {
 	return bless { http => $args{http} }, $class;
 }
 
-# Zahtev moze doneti svoju semu i parser; bez njih se traze predlozi pesama.
+# A request can bring its own schema and parser; without them, track suggestions are requested.
 sub suggest {
 	my ($self, $request, $done) = @_;
 

@@ -1,6 +1,6 @@
 package Plugins::UnifiedMusic::Mix::Job;
 
-# Jedan prolaz kroz sve kategorije: model, trazenje pesama, upis.
+# One pass through all categories: model, finding tracks, writing.
 
 use strict;
 use warnings;
@@ -11,20 +11,20 @@ use Plugins::UnifiedMusic::Mix::Prompt;
 use Plugins::UnifiedMusic::Mix::Resolver;
 
 use constant KEEP_DAYS => 7;
-# Model ponekad vrati mnogo manje predloga nego sto je trazeno; tada se pita jos najvise dva puta.
+# The model sometimes returns far fewer suggestions than asked; then it is asked at most two more times.
 use constant TOP_UPS => 2;
 use constant SUGGESTIONS_PER_TRACK => 2;
-# Udeo klasike medju prvim predlozima od kog se ostali (bez kompozitora) odbacuju.
+# The share of classical music among the first suggestions above which the rest (without a composer) are dropped.
 use constant CLASSICAL_SHARE => 0.8;
-# Koliko puta se traze novi predlozi kad pretraga nadje premalo pesama.
+# How many times new suggestions are asked for when the search finds too few tracks.
 use constant SEARCH_TOP_UPS => 2;
 
-# Model posle niza arija ume da skrene u zabavnu muziku (Piaf, Mina), a pretraga takve pesme lako nadje.
-# Vrsta muzike se procenjuje po prvim predlozima, jer skretanje dolazi tek pri kraju liste.
+# After a run of arias the model can drift into popular music (Piaf, Mina), and the search finds such tracks easily.
+# The kind of music is judged by the first suggestions, because the drift comes only near the end of the list.
 sub classical_only {
 	my ($suggestions, $head) = @_;
 
-	# Isecak preko kraja bi kroz grep produzio niz praznim clanovima.
+	# A slice past the end would, through grep, extend the array with empty members.
 	my $last = $head < @$suggestions ? $head - 1 : $#$suggestions;
 	my @head = @$suggestions[0 .. $last];
 	my $classical = grep { defined $_->{composer} } @head;
@@ -79,7 +79,7 @@ sub run {
 			$next->();
 		};
 
-		# Zahtev modelu; ponovljiva greska se pokusa jos jednom.
+		# Request to the model; a retryable error is tried once more.
 		my $call = sub {
 			my ($prompt, $done) = @_;
 			$rounds++;
@@ -105,7 +105,7 @@ sub run {
 			return \@new;
 		};
 
-		# Trazi pesme za predloge; ako ih biblioteka i servisi imaju premalo, model daje nove predloge.
+		# Finds tracks for the suggestions; if the library and services have too few, the model gives new suggestions.
 		my $search;
 		$search = sub {
 			my ($batch) = @_;
@@ -142,7 +142,7 @@ sub run {
 			$call->($prompt, sub {
 				my ($answer) = @_;
 				if ($answer->{error}) {
-					# Neuspela dopuna ne kvari ono sto je vec stiglo.
+					# A failed addition does not spoil what has already arrived.
 					undef $ask;
 					return $search->([@suggestions]) if @suggestions;
 					undef $search;

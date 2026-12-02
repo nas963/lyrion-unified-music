@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Preuzima poslednje izdanje Unified Music, proverava ga i pokrece instalaciju ili uklanjanje.
+# Downloads the latest Unified Music release, checks it and runs the installation or removal.
 #   curl -fsSL https://github.com/nas963/lyrion-unified-music/releases/latest/download/get.sh | sudo bash
 #   curl -fsSL https://github.com/nas963/lyrion-unified-music/releases/latest/download/get.sh | sudo bash -s uninstall
 set -euo pipefail

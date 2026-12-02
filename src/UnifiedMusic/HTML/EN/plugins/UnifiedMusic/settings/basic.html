@@ -81,7 +81,7 @@
 			var dialog = document.getElementById("umPromptDialog");
 			var text = document.getElementById("umPromptText");
 
-			// Prozor preuzima boje stranice (Lyrion i Material imaju i tamne teme).
+			// The dialog takes the page colors (Lyrion and Material have dark themes too).
 			var page = getComputedStyle(document.body);
 			var box = dialog.querySelector(".umDialogBox");
 			if (page.backgroundColor && !/^(transparent|rgba\(.*,\s*0\))$/.test(page.backgroundColor)) {
@@ -109,7 +109,7 @@
 			document.getElementById("umPromptSave").addEventListener("click", function () {
 				stored.value = text.value;
 				dialog.hidden = true;
-				// Cuva se cela stranica, kao dugmetom za cuvanje podesavanja.
+				// The whole page is saved, as with the button that saves the settings.
 				var save = document.getElementById("saveSettings");
 				if (save) {
 					save.click();

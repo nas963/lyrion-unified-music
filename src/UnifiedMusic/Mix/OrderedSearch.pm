@@ -1,6 +1,6 @@
 package Plugins::UnifiedMusic::Mix::OrderedSearch;
 
-# Trazi pesmu izvor po izvor i staje na prvom pogotku, da servisi dobiju sto manje upita.
+# Looks for a track source by source and stops at the first hit, so the services get as few queries as possible.
 
 use strict;
 use warnings;

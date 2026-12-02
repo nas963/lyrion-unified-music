@@ -1,4 +1,4 @@
-/* Izbor zanrova u podesavanjima: pretraga, lista sa kvacicama i izabrani zanrovi sa x. */
+/* Genre choice in the settings: search, a list with checkboxes and the chosen genres with x. */
 (function () {
 	'use strict';
 

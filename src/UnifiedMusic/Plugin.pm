@@ -1,6 +1,6 @@
 package Plugins::UnifiedMusic::Plugin;
 
-# CLI komande pretrage i dnevnih miksova, i veza modula sa Lyrion-om.
+# CLI commands for search and daily mixes, and the link between the modules and Lyrion.
 
 use strict;
 use warnings;
@@ -110,11 +110,11 @@ sub initPlugin {
 		set_last_run => sub { $prefs->set('lastRun', $_[0]) },
 		config       => \&_stored_config,
 	);
-	# Plejeri se javljaju tek posle starta servera.
+	# Players show up only after the server starts.
 	_set_timer($START_DELAY, sub { $scheduler->start });
 }
 
-# Postavlja nas blok u custom.js i ikonicu u Material-ove korisnicke foldere.
+# Puts our block into custom.js and the icon into Material's user folders.
 sub _install_material_bridge {
 	my $folder = catdir(Slim::Utils::Prefs::dir(), 'material-skin');
 	my $images = catdir($folder, 'images');
@@ -182,7 +182,7 @@ sub _any_client {
 	return $client;
 }
 
-# Izvrsava Lyrion komandu; $done dobija rezultat ili undef, tacno jednom.
+# Runs a Lyrion command; $done gets the result or undef, exactly once.
 sub _run {
 	my ($client, $command, $done) = @_;
 
@@ -230,7 +230,7 @@ sub _make_search {
 	);
 }
 
-# Za noćni posao: samo pesme, izvor po izvor, uz pauzu posle servisa.
+# For the nightly job: tracks only, source by source, with a pause after the services.
 sub _make_ordered_search {
 	my ($client, $config) = @_;
 
@@ -437,7 +437,7 @@ sub _cliMixRun {
 	$request->setStatusDone;
 }
 
-# --- Uvoz liste iz teksta ---
+# --- Importing a list from text ---
 
 sub _import_resolver {
 	my ($client) = @_;
@@ -471,7 +471,7 @@ sub _import_resolver {
 	);
 }
 
-# Album u adrese pesama: lokalno kroz titles, servis kroz meni albuma, na kraju explodePlaylist.
+# An album into track addresses: locally via titles, a service via the album menu, explodePlaylist at the end.
 sub _expand_album {
 	my ($client, $item, $done) = @_;
 
@@ -518,7 +518,7 @@ sub _expand_album {
 	});
 }
 
-# Nova plejlista; ako naziv postoji, dodaje se " (2)", " (3)"...
+# A new playlist; if the name exists, " (2)", " (3)"... is added.
 sub _save_import_playlist {
 	my ($name, $urls, $done) = @_;
 
@@ -553,7 +553,7 @@ sub _import_summary {
 	return { map { $_ => $entry->{$_} } grep { defined $entry->{$_} } qw(id name date found total tracks error playlist_id appended) };
 }
 
-# Lyrion cita vrednost parametra samo do kraja reda, pa Material salje tekst URI-kodiran.
+# Lyrion reads a parameter value only up to the end of the line, so Material sends the text URI-encoded.
 sub _import_param {
 	my ($request, $name) = @_;
 
@@ -572,7 +572,7 @@ sub _import_ai {
 	return { adapter => $class->new(http => \&_http), model => $config->{model}, api_key => $key };
 }
 
-# Prvi korak: model cita tekst; rezultat ceka u stanju "review" da ga korisnik potvrdi.
+# First step: the model reads the text; the result waits in the "review" state for the user to confirm it.
 sub _cliImportRun {
 	my ($request) = @_;
 
@@ -614,7 +614,7 @@ sub _cliImportRun {
 	$request->setStatusDone;
 }
 
-# Drugi korak: pretraga i nova ili postojeca plejlista.
+# Second step: the search and a new or existing playlist.
 sub _cliImportContinue {
 	my ($request) = @_;
 
@@ -639,7 +639,7 @@ sub _cliImportContinue {
 		my $last = _import_summary($entry);
 		if ($result->{items}) {
 			eval {
-				# Dopuna ide u zapis plejliste; poruka i dalje govori samo o ovom uvozu.
+				# The addition goes into the playlist's record; the message still talks only about this import.
 				my $saved = $result->{appended} ? $history->add_to_playlist($entry) : $history->add($entry);
 				$last->{id} = $saved->{id};
 				1;
@@ -703,7 +703,7 @@ sub _cliImportItems {
 		$request->addResult('imports', [map {
 			my $entry = $_;
 			my $summary = _import_summary($entry);
-			# Za filter u Material-u: izvodjaci i naslovi iz liste.
+			# For the filter in Material: artists and titles from the list.
 			$summary->{terms} = join ' ', map { ($_->{artist} // '') . ' ' . ($_->{title} // '') . ' ' . ($_->{found} ? ($_->{found}{title} // '') : '') } @{ $entry->{items} || [] };
 			$summary;
 		} @{ $history->list }]);
@@ -748,7 +748,7 @@ sub _cliImportDelete {
 	$request->setStatusDone;
 }
 
-# Novi naziv uvezene liste i njene plejliste; plejlista sa istim nazivom se ne prepisuje.
+# A new name for the imported list and its playlist; a playlist with the same name is not overwritten.
 sub _cliImportRename {
 	my ($request) = @_;
 

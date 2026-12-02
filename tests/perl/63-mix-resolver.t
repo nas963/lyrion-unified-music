@@ -30,11 +30,11 @@ sub s1 { return { artist => $_[0], title => $_[1] } }
 		], missing => ['local'] },
 	}, \@log);
 	my @done;
-	$r->resolve([s1('Miles Davis', 'So What'), s1('Nema', 'Pesme')], 30, sub { push @done, $_[0] });
-	is scalar @done, 1, 'done jednom';
+	$r->resolve([s1('Miles Davis', 'So What'), s1('Nobody', 'Nothing')], 30, sub { push @done, $_[0] });
+	is scalar @done, 1, 'done once';
 	is_deeply $done[0], [{ title => 'So What', artist => 'Miles Davis', album => 'KOB', source => 'tidal', url => 'tidal://1.flc', image => '/i' }],
-		'tacna grupa, prva verzija sa URL-om; bez poklapanja se preskace';
-	is_deeply \@log, ['Miles Davis So What', 'Nema Pesme'], 'pojmovi redom';
+		'exact group, first version with a URL; no match is skipped';
+	is_deeply \@log, ['Miles Davis So What', 'Nobody Nothing'], 'terms in order';
 }
 
 {
@@ -42,8 +42,8 @@ sub s1 { return { artist => $_[0], title => $_[1] } }
 	my %answers = map { ("A T$_" => { tracks => [group("T$_", 'A', v('local', "file:///$_"))] }) } 1 .. 5;
 	my @done;
 	resolver(\%answers, \@log)->resolve([map { s1('A', "T$_") } 1 .. 5], 2, sub { push @done, $_[0] });
-	is scalar @{ $done[0] }, 2, 'staje na broju pesama';
-	is scalar @log, 2, 'ne trazi dalje';
+	is scalar @{ $done[0] }, 2, 'stops at the number of tracks';
+	is scalar @log, 2, 'does not search further';
 }
 
 {
@@ -51,8 +51,8 @@ sub s1 { return { artist => $_[0], title => $_[1] } }
 	my @done;
 	resolver({ 'A T' => { tracks => [group('T', 'A', v('local', 'file:///t'))] } }, \@log)
 		->resolve([s1('A', 'T'), s1('a', 't (Remastered)'), s1('A', 'T')], 10, sub { push @done, $_[0] });
-	is scalar @{ $done[0] }, 1, 'duplirani predlozi daju jednu pesmu';
-	is scalar @log, 1, 'duplikat se ne trazi ponovo';
+	is scalar @{ $done[0] }, 1, 'duplicate suggestions give one track';
+	is scalar @log, 1, 'a duplicate is not searched again';
 }
 
 {
@@ -63,9 +63,9 @@ sub s1 { return { artist => $_[0], title => $_[1] } }
 		defer  => sub { push @deferred, $_[0] },
 	);
 	$r->resolve([map { s1('A', "T$_") } 1 .. 3], 10, sub { push @done, $_[0] });
-	is scalar @done, 0, 'ceka odlozeni korak';
+	is scalar @done, 0, 'waits for the deferred step';
 	(shift @deferred)->() while @deferred;
-	is_deeply \@done, [[]], 'zavrsava kroz odlozene korake';
+	is_deeply \@done, [[]], 'finishes through the deferred steps';
 }
 
 {
@@ -77,19 +77,19 @@ sub s1 { return { artist => $_[0], title => $_[1] } }
 	my @done;
 	resolver(\%answers, \@log)->resolve(
 		[(map { s1('Genesis', "G$_") } 1 .. 4), s1('Rush', 'R1'), s1('Yes', 'Y1')], 4, sub { push @done, $_[0] });
-	is_deeply [map { $_->{title} } @{ $done[0] }], [qw(G1 G2 R1 Y1)], 'najvise dve pesme istog izvodjaca';
-	is_deeply \@log, ['Genesis G1', 'Genesis G2', 'Rush R1', 'Yes Y1'], 'visak izvodjaca se ne trazi bez potrebe';
+	is_deeply [map { $_->{title} } @{ $done[0] }], [qw(G1 G2 R1 Y1)], 'at most two tracks by the same artist';
+	is_deeply \@log, ['Genesis G1', 'Genesis G2', 'Rush R1', 'Yes Y1'], 'the extra artists are not searched without need';
 
 	@done = ();
 	resolver(\%answers, [])->resolve(
 		[(map { s1('Genesis', "G$_") } 1 .. 4), s1('Rush', 'R1')], 5, sub { push @done, $_[0] });
-	is_deeply [map { $_->{title} } @{ $done[0] }], [qw(G1 G2 R1 G3 G4)], 'visak dopunjava listu kad nema drugih';
+	is_deeply [map { $_->{title} } @{ $done[0] }], [qw(G1 G2 R1 G3 G4)], 'the extra ones fill the list when there are no others';
 }
 
 {
 	my @done;
 	resolver({}, [])->resolve([], 10, sub { push @done, $_[0] });
-	is_deeply \@done, [[]], 'prazna lista';
+	is_deeply \@done, [[]], 'empty list';
 }
 
 {
@@ -97,11 +97,11 @@ sub s1 { return { artist => $_[0], title => $_[1] } }
 	my $match = sub {
 		return Plugins::UnifiedMusic::Mix::Resolver::match_track({ tracks => [group('Tubular Bells (1973)', 'Mike Oldfield', @_)] }, $key);
 	};
-	is $match->(v('local', 'file:///cd', duration => 2677)), undef, 'ceo album u jednom fajlu se preskace';
-	is $match->(v('local', 'file:///cd', duration => 2677), v('local', 'file:///t', duration => 280))->{url}, 'file:///t', 'uzima se kraca verzija';
-	is $match->(v('local', 'file:///l', duration => 1713))->{url}, 'file:///l', 'duga pesma ostaje';
-	is $match->(v('local', 'file:///l', duration => 1800))->{url}, 'file:///l', 'tacno na granici ostaje';
-	is $match->(v('qobuz', 'qobuz://1.flac'))->{url}, 'qobuz://1.flac', 'nepoznato trajanje ne iskljucuje';
+	is $match->(v('local', 'file:///cd', duration => 2677)), undef, 'a whole album in one file is skipped';
+	is $match->(v('local', 'file:///cd', duration => 2677), v('local', 'file:///t', duration => 280))->{url}, 'file:///t', 'the shorter version is taken';
+	is $match->(v('local', 'file:///l', duration => 1713))->{url}, 'file:///l', 'a long track stays';
+	is $match->(v('local', 'file:///l', duration => 1800))->{url}, 'file:///l', 'exactly at the limit stays';
+	is $match->(v('qobuz', 'qobuz://1.flac'))->{url}, 'qobuz://1.flac', 'an unknown duration does not exclude';
 }
 
 {
@@ -113,33 +113,33 @@ sub s1 { return { artist => $_[0], title => $_[1] } }
 	my $g = sub { my ($title, $url, %rest) = @_; return group($title, 'M', v('local', $url, title => $title, %rest)) };
 
 	for my $form ('TB (Part One)', 'TB {Part One}', 'TB - Part one', 'TB Part 1', 'TB, Pt. I', 'TB (Pt.1)', 'TB Pt 1', 'TB (Part One) [2009 Remaster]') {
-		is $find->('M', 'TB', $g->($form, 'u')), 'u', "bez oznake nalazi: $form";
-		is $find->('M', 'TB (Part 1)', $g->($form, 'u')), 'u', "isti deo: $form";
-		is $find->('M', 'TB (Part 2)', $g->($form, 'u')), undef, "drugi deo se ne mesa: $form";
+		is $find->('M', 'TB', $g->($form, 'u')), 'u', "without a marker it finds: $form";
+		is $find->('M', 'TB (Part 1)', $g->($form, 'u')), 'u', "same part: $form";
+		is $find->('M', 'TB (Part 2)', $g->($form, 'u')), undef, "another part is not mixed in: $form";
 	}
-	is $find->('M', 'TB', $g->('TB Part Two', 'u2'), $g->('TB Part One', 'u1')), 'u1', 'bira se prvi deo';
-	is $find->('M', 'TB', $g->('TB Part Two', 'u2')), 'u2', 'ako nema prvog, najraniji';
-	is $find->('M', 'TB', $g->('TB Part One', 'u1'), $g->('TB', 'u')), 'u', 'tacan naslov ima prednost';
-	is $find->('M', 'TB', $g->('TB', 'cd', duration => 2677), $g->('TB Part One', 'u1', duration => 1531)), 'u1', 'umesto celog albuma prvi deo';
-	is $find->('M', 'TB', $g->('Part One', 'a', album => 'TB (25th Anniversary Edition)')), 'a', 'deo na istoimenom albumu';
-	is $find->('M', 'TB (Pt. 2)', $g->('Part TWO', 'a', album => 'TB')), 'a', 'trazeni deo na istoimenom albumu';
-	is $find->('M', 'TB', $g->('Part One', 'a', album => 'TB II')), undef, 'drugi album se ne uzima';
-	is $find->('M', 'TB', $g->('Part One', 'a')), undef, 'bez albuma se ne uzima';
-	is $find->('M', 'TB', $g->('TB Part One (Excerpt)', 'a')), undef, 'odlomak se ne uzima';
-	is $find->('M', 'TB', $g->('TB II Part One', 'a')), undef, 'drugo delo se ne uzima';
-	is $find->('X', 'TB', $g->('TB Part One', 'a')), undef, 'drugi izvodjac se ne uzima';
-	is $find->('M', 'Shine', $g->('Shine, Pts. 6-9', 'u6'), $g->('Shine (Parts I - V)', 'u1')), 'u1', 'raspon delova';
-	is $find->('M', 'Shine (Parts 1-5)', $g->('Shine, Pts. I-V', 'u')), 'u', 'isti raspon, drugi zapis';
-	is $find->('M', 'Shine (Part 1)', $g->('Shine (Parts 1-5)', 'u')), undef, 'deo nije raspon';
-	is $find->('M', 'X', $g->('X Parti', 'u')), undef, 'Parti nije oznaka dela';
+	is $find->('M', 'TB', $g->('TB Part Two', 'u2'), $g->('TB Part One', 'u1')), 'u1', 'the first part is chosen';
+	is $find->('M', 'TB', $g->('TB Part Two', 'u2')), 'u2', 'without the first, the earliest';
+	is $find->('M', 'TB', $g->('TB Part One', 'u1'), $g->('TB', 'u')), 'u', 'an exact title comes first';
+	is $find->('M', 'TB', $g->('TB', 'cd', duration => 2677), $g->('TB Part One', 'u1', duration => 1531)), 'u1', 'the first part instead of the whole album';
+	is $find->('M', 'TB', $g->('Part One', 'a', album => 'TB (25th Anniversary Edition)')), 'a', 'a part on the album of the same name';
+	is $find->('M', 'TB (Pt. 2)', $g->('Part TWO', 'a', album => 'TB')), 'a', 'the wanted part on the album of the same name';
+	is $find->('M', 'TB', $g->('Part One', 'a', album => 'TB II')), undef, 'another album is not taken';
+	is $find->('M', 'TB', $g->('Part One', 'a')), undef, 'without an album it is not taken';
+	is $find->('M', 'TB', $g->('TB Part One (Excerpt)', 'a')), undef, 'an excerpt is not taken';
+	is $find->('M', 'TB', $g->('TB II Part One', 'a')), undef, 'another work is not taken';
+	is $find->('X', 'TB', $g->('TB Part One', 'a')), undef, 'another artist is not taken';
+	is $find->('M', 'Shine', $g->('Shine, Pts. 6-9', 'u6'), $g->('Shine (Parts I - V)', 'u1')), 'u1', 'range of parts';
+	is $find->('M', 'Shine (Parts 1-5)', $g->('Shine, Pts. I-V', 'u')), 'u', 'same range, written differently';
+	is $find->('M', 'Shine (Part 1)', $g->('Shine (Parts 1-5)', 'u')), undef, 'a part is not a range';
+	is $find->('M', 'X', $g->('X Parti', 'u')), undef, 'Parti is not a part marker';
 
-	is $find->('Jean-Michel Jarre', 'Oxygène (Part IV)', group('Oxygène, Part 4', 'Jean Michel Jarre', v('local', 'j'))), 'j', 'crtica u imenu';
+	is $find->('Jean-Michel Jarre', 'Oxygène (Part IV)', group('Oxygène, Part 4', 'Jean Michel Jarre', v('local', 'j'))), 'j', 'hyphen in the name';
 
 	my (@log, @done);
 	resolver({ 'M TB' => { tracks => [$g->('TB Part One', 'u1'), $g->('TB Part Two', 'u2')] } }, \@log)
 		->resolve([s1('M', 'TB'), s1('M', 'TB (Pt. I)'), s1('M', 'TB, Part 2')], 10, sub { push @done, $_[0] });
-	is_deeply [map { $_->{url} } @{ $done[0] }], ['u1', 'u2'], 'isti deo ne ulazi dvaput';
-	is $log[1], 'M TB', 'pretraga bez oznake dela';
+	is_deeply [map { $_->{url} } @{ $done[0] }], ['u1', 'u2'], 'the same part does not go in twice';
+	is $log[1], 'M TB', 'search without the part marker';
 }
 
 {
@@ -150,24 +150,24 @@ sub s1 { return { artist => $_[0], title => $_[1] } }
 		return $t ? $t->{url} : undef;
 	};
 	my @cof = (v('local', 'suite', duration => 1239), v('local', 'theme', duration => 210));
-	is $pick->(3.5, @cof), 'theme', 'bira se verzija najbliza navedenom trajanju';
-	is $pick->(20, @cof), 'suite', 'i duga kad je ona trazena';
-	is $pick->(undef, @cof), 'suite', 'bez trajanja ostaje redosled';
-	is $pick->(3.5, v('local', 'a', duration => 230), v('local', 'b', duration => 210)), 'a', 'u granicama odstupanja ostaje redosled';
-	is $pick->(3.5, v('local', 'suite', duration => 1239), v('qobuz', 'q')), 'q', 'nepoznato trajanje je bolje od pogresnog';
-	is $pick->(3.5, v('local', 'suite', duration => 1239)), 'suite', 'jedina verzija se ipak uzima';
+	is $pick->(3.5, @cof), 'theme', 'the version closest to the given duration is chosen';
+	is $pick->(20, @cof), 'suite', 'and the long one when that is wanted';
+	is $pick->(undef, @cof), 'suite', 'without a duration the order stays';
+	is $pick->(3.5, v('local', 'a', duration => 230), v('local', 'b', duration => 210)), 'a', 'within the tolerance the order stays';
+	is $pick->(3.5, v('local', 'suite', duration => 1239), v('qobuz', 'q')), 'q', 'an unknown duration is better than a wrong one';
+	is $pick->(3.5, v('local', 'suite', duration => 1239)), 'suite', 'the only version is taken anyway';
 
 	my $tb = Plugins::UnifiedMusic::Mix::Resolver::suggestion_key('M', 'TB (Part One)');
 	my $t = Plugins::UnifiedMusic::Mix::Resolver::match_track({ tracks => [
 		group('TB (Part 1)', 'M', v('local', 'edit', duration => 299, title => 'TB (Part 1)')),
 		group('TB Part One', 'M', v('local', 'full', duration => 1531, title => 'TB Part One')),
 	] }, $tb, 25);
-	is $t->{url}, 'full', 'ceo deo umesto isecka';
+	is $t->{url}, 'full', 'the whole part instead of an excerpt';
 
 	my (@done);
 	resolver({ 'Vangelis Chariots of Fire' => { tracks => [group('Chariots Of Fire', 'Vangelis', @cof)] } }, [])
 		->resolve([{ artist => 'Vangelis', title => 'Chariots of Fire', minutes => 3.5 }], 10, sub { push @done, $_[0] });
-	is $done[0][0]{url}, 'theme', 'resolve prenosi trajanje';
+	is $done[0][0]{url}, 'theme', 'resolve passes the duration on';
 }
 
 {
@@ -181,19 +181,19 @@ sub s1 { return { artist => $_[0], title => $_[1] } }
 	);
 	my @done;
 	resolver(\%answers, [])->resolve([s1('A1', 'T1'), s1('A1', 'T2'), s1('B', 'T'), s1('C', 'T'), s1('D', 'T'), s1('E', 'T')], 5, sub { push @done, $_[0] });
-	is_deeply [map { $_->{url} } @{ $done[0] }], [qw(box1 b c2 d e)], 'jedna pesma po albumu, druga verzija sa drugog albuma';
+	is_deeply [map { $_->{url} } @{ $done[0] }], [qw(box1 b c2 d e)], 'one track per album, another version from another album';
 
 	@done = ();
 	resolver(\%answers, [])->resolve([s1('A1', 'T1'), s1('A1', 'T2'), s1('B', 'T')], 3, sub { push @done, $_[0] });
-	is_deeply [map { $_->{url} } @{ $done[0] }], [qw(box1 b box2)], 'isti album dopunjava listu kad nema drugih';
+	is_deeply [map { $_->{url} } @{ $done[0] }], [qw(box1 b box2)], 'the same album fills the list when there are no others';
 
 	@done = ();
 	resolver(\%answers, [])->resolve([s1('A1', 'T1'), s1('A1', 'T2')], 1, sub { push @done, $_[0] });
-	is_deeply [map { $_->{url} } @{ $done[0] }], [qw(box1)], 'bez dopune kad je lista puna';
+	is_deeply [map { $_->{url} } @{ $done[0] }], [qw(box1)], 'no fill when the list is full';
 }
 
 {
-	# Stvarni oblici iz biblioteke: izvodjac je kompozitor, "Various" ili drugi pevac.
+	# Real forms from the library: the artist is the composer, "Various" or another singer.
 	my %answers = (
 		'Catalani La Wally: Ebben? Ne andrò lontana' => { tracks => [
 			group('Alfredo Catalani - Ebben? Ne andro Lontana (from La Wally)', 'Katherine Jenkins', v('local', 'jenkins', album => 'Living A Dream', duration => 236)),
@@ -216,14 +216,14 @@ sub s1 { return { artist => $_[0], title => $_[1] } }
 		{ artist => 'Maria Callas', title => 'Norma: Casta diva', composer => 'Vincenzo Bellini' },
 	], 10, sub { push @done, $_[0] });
 	is_deeply \@log, ['Catalani La Wally: Ebben? Ne andrò lontana', 'Puccini Gianni Schicchi: O mio babbino caro', 'Bellini Norma: Casta diva'],
-		'klasika se trazi po kompozitoru i delu';
-	is_deeply [map { $_->{url} } @{ $done[0] }], [qw(callas banse)], 'klasika: bilo koji izvodjac, prednost trazenom; bez kompozitora nema poklapanja';
+		'classical is searched by composer and work';
+	is_deeply [map { $_->{url} } @{ $done[0] }], [qw(callas banse)], 'classical: any performer, the wanted one first; without a composer there is no match';
 
 	@done = ();
 	my %puccini = map { ("Puccini W$_: Aria" => { tracks => [group("Puccini: W$_ - Aria", 'Various', v('local', "p$_", album => "P$_"))] }) } 1 .. 3;
 	$puccini{'X T'} = { tracks => [group('T', 'X', v('local', 'x'))] };
 	resolver(\%puccini, [])->resolve([(map { { artist => "Singer $_", title => "W$_: Aria", composer => 'Puccini' } } 1 .. 3), s1('X', 'T')], 3, sub { push @done, $_[0] });
-	is_deeply [map { $_->{url} } @{ $done[0] }], [qw(p1 p2 x)], 'najvise dva dela istog kompozitora dok ima drugih';
+	is_deeply [map { $_->{url} } @{ $done[0] }], [qw(p1 p2 x)], 'at most two works by the same composer while there are others';
 }
 
 done_testing;

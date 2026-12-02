@@ -1,12 +1,12 @@
 package Plugins::UnifiedMusic::Import::Album;
 
-# Iz menija albuma (Qobuz, TIDAL kroz globalsearch) vadi adrese pesama. Bez zavisnosti od Lyrion-a.
+# Gets track addresses from an album menu (Qobuz, TIDAL via globalsearch). No dependency on Lyrion.
 
 use strict;
 use warnings;
 use utf8;
 
-# Pesma servisa: qobuz://42100943.flac, tidal://77647304.flc
+# A service track: qobuz://42100943.flac, tidal://77647304.flc
 my $TRACK_URL = qr{^\w+://\d+\.\w+$};
 
 sub _id {
@@ -26,14 +26,14 @@ sub track_urls {
 	return \@urls;
 }
 
-# Albumi sa vise diskova ponekad imaju podmeni po disku.
+# Albums with several discs sometimes have a submenu per disc.
 sub disc_ids {
 	my ($menu) = @_;
 
 	return [grep { defined } map { _id($_) } grep { ($_->{text} // '') =~ /^\s*(?:disc|cd|disk)\s*\d+/i } @{ $menu && $menu->{item_loop} || [] }];
 }
 
-# Adrese koje vrati explodePlaylist servisa: samo pojedinacne pesme.
+# Addresses that a service's explodePlaylist returns: single tracks only.
 sub only_tracks {
 	my ($urls) = @_;
 	return [grep { defined && $_ =~ $TRACK_URL } @{ $urls || [] }];

@@ -1,6 +1,6 @@
 package Plugins::UnifiedMusic::Search;
 
-# Pokrece izvore paralelno, primenjuje limit i pravi konacan odgovor.
+# Runs the sources in parallel, applies the limit and builds the final answer.
 
 use strict;
 use warnings;
@@ -15,13 +15,13 @@ my @DEFAULT_ORDER = qw(local qobuz tidal);
 my %SERVICE_MODULES = (qobuz => 'Plugins::Qobuz::Plugin', tidal => 'Plugins::TIDAL::Plugin');
 my %SOURCE_NAMES = (local => 'Local', qobuz => 'Qobuz', tidal => 'TIDAL');
 
-# Servisi cij je Lyrion plugin ucitan; ostali se ne pretrazuju i ne prijavljuju kao nedostupni.
+# Services whose Lyrion plugin is loaded; the others are not searched and not reported as unavailable.
 sub available_services {
 	my ($is_enabled) = @_;
 	return [grep { $is_enabled->($SERVICE_MODULES{$_}) } qw(qobuz tidal)];
 }
 
-# Izbor glavnog izvora: lokalna biblioteka, ucitani servisi i sacuvani izbor ako mu plugin vise nije ucitan.
+# Choice of the primary source: the local library, the loaded services, and the saved choice if its plugin is no longer loaded.
 sub source_options {
 	my ($available, $primary) = @_;
 	my %present = map { $_ => 1 } @$available;

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Uklanja plugin Unified Music. Pokrece se kao root:
+# Removes the Unified Music plugin. Run as root:
 #   sudo bash uninstall.sh
-# Restartuje Lyrion. Material Skin ostaje, a miksovi i podesavanja ostaju na disku.
+# Restarts Lyrion. Material Skin stays, and the mixes and settings stay on disk.
 set -euo pipefail
 
 STAGE="$(cd "$(dirname "$0")" && pwd)"

@@ -1,6 +1,6 @@
 package Plugins::UnifiedMusic::Mix::Store;
 
-# Cuva miksove kao JSON fajlove: <dir>/YYYY-MM-DD/<slug>.json
+# Saves mixes as JSON files: <dir>/YYYY-MM-DD/<slug>.json
 
 use strict;
 use warnings;

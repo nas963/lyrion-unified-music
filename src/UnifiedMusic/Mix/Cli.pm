@@ -1,6 +1,6 @@
 package Plugins::UnifiedMusic::Mix::Cli;
 
-# Podaci za CLI komande dnevnih miksova. Bez zavisnosti od Lyrion-a.
+# Data for the daily mix CLI commands. No dependency on Lyrion.
 
 use strict;
 use warnings;
@@ -37,7 +37,7 @@ sub _previous {
 	return [grep { $_ ne $mix->{date} } @{ $store->dates($category) }];
 }
 
-# Lyrion za vec postojeci naziv vraca overwritten_playlist_id i ne pravi novu plejlistu.
+# For a name that already exists Lyrion returns overwritten_playlist_id and does not make a new playlist.
 sub new_playlist_id {
 	my ($result) = @_;
 

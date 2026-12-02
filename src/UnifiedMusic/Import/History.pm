@@ -1,6 +1,6 @@
 package Plugins::UnifiedMusic::Import::History;
 
-# Poslednji uvozi lista, u jednom JSON fajlu. Bez zavisnosti od Lyrion-a.
+# The latest list imports, in one JSON file. No dependency on Lyrion.
 
 use strict;
 use warnings;
@@ -46,7 +46,7 @@ sub add {
 	return $entry;
 }
 
-# Dopuna postojece plejliste ide u zapis koji vec postoji za tu plejlistu.
+# An addition to an existing playlist goes into the record that already exists for that playlist.
 sub add_to_playlist {
 	my ($self, $entry) = @_;
 
@@ -69,7 +69,7 @@ sub combine {
 	return \%merged;
 }
 
-# Ranije verzije su svaku dopunu pisale kao poseban zapis; spaja ih u jedan po plejlisti.
+# Earlier versions wrote every addition as a separate record; this joins them into one per playlist.
 sub compact {
 	my ($self) = @_;
 

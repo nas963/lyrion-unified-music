@@ -1,8 +1,8 @@
 package Plugins::UnifiedMusic::Import::Match;
 
-# Ocena koliko rezultat pretrage odgovara trazenom albumu ili pesmi. Bez zavisnosti od Lyrion-a.
-# Nazivi iz teksta retko su identicni izdanju ("feat.", "(Live)", klasicni stavovi), pa je
-# poredjenje tolerantno, ali izvodjac mora da se slaze i brojevi iz naslova moraju da postoje.
+# Scores how well a search result fits the wanted album or track. No dependency on Lyrion.
+# Names from text are rarely identical to the release ("feat.", "(Live)", classical movements), so
+# the comparison is tolerant, but the artist must match and the numbers from the title must exist.
 
 use strict;
 use warnings;
@@ -19,7 +19,7 @@ use constant OTHER_PERFORMER => 0.8;
 
 my %ROMAN = (I => 1, V => 5, X => 10, L => 50);
 
-# Redosled stava iz naslova: "...: II. Adagio", "... - 3b. Ruhig". Bez oznake stav ide na kraj.
+# Movement order from the title: "...: II. Adagio", "... - 3b. Ruhig". Without a label the movement goes to the end.
 sub movement_key {
 	my ($title) = @_;
 
@@ -47,7 +47,7 @@ sub _tokens {
 	return grep { length && !$STOP{$_} } split / /, plain_key($text);
 }
 
-# Naslov bez zagrada i dodataka iza " - ".
+# Title without brackets and additions after " - ".
 sub _base {
 	my ($title) = @_;
 
@@ -62,7 +62,7 @@ sub _parts {
 	return grep { length } map { artist_key($_) } split m{\s*(?:/|,|&|;|\band\b|\bwith\b|\bfeat\.?|\bft\.?|\bfeaturing\b)\s*}i, $name;
 }
 
-# "hiromi" je pocetak "hiromi uehara"; "royal phil" (vise reci) je skracenica "royal philharmonic".
+# "hiromi" is the start of "hiromi uehara"; "royal phil" (several words) is an abbreviation of "royal philharmonic".
 sub _prefix {
 	my ($short, $long) = @_;
 	return 0 unless length($short) >= 4 && length($long) > length($short) && index($long, $short) == 0;
@@ -77,7 +77,7 @@ sub artist_ok {
 	return 0 unless length $w && length $h;
 	return 1 if $w eq $h || $h =~ /(?:^| )\Q$w\E(?: |$)/ || $w =~ /(?:^| )\Q$h\E(?: |$)/;
 
-	# Vise izvodjaca u jednom polju ("A / B", "A & B", "A, B"); skraceno ime ("Royal Phil").
+	# Several artists in one field ("A / B", "A & B", "A, B"); a shortened name ("Royal Phil").
 	for my $wp (_parts($want)) {
 		for my $hp (_parts($have)) {
 			return 1 if $wp eq $hp;
@@ -112,7 +112,7 @@ sub title_score {
 	my @h = _tokens($have);
 	my %h = map { $_ => 1 } @h;
 
-	# Broj iz naslova (Symphony No. 4, Op. 60) mora postojati u delu, bez oznake stava ("- 1. Lebhaft").
+	# A number from the title (Symphony No. 4, Op. 60) must exist in the work, without the movement label ("- 1. Lebhaft").
 	my %work = map { $_ => 1 } _tokens(_without_movement($have));
 	for my $number (grep { /^\d+$/ } @w) {
 		return 0 unless $work{$number};
@@ -127,7 +127,7 @@ sub title_score {
 	return 0.6 * $common / @w + 0.3 * $common / @h;
 }
 
-# Prezime kompozitora postoji negde u stavci (izvodjac, naslov ili album).
+# The composer's surname exists somewhere in the item (artist, title or album).
 sub composer_ok {
 	my ($composer, $have) = @_;
 
@@ -138,8 +138,8 @@ sub composer_ok {
 	return index($haystack, " $surname ") >= 0 ? 1 : 0;
 }
 
-# $want: { artist, title, composer? }; $have: stavka pretrage. Vraca 0 do 1.
-# Klasika: naslov se poredi i sa "album + naslov", a snimak drugog izvodjaca dobija nizu ocenu.
+# $want: { artist, title, composer? }; $have: a search item. Returns 0 to 1.
+# Classical: the title is compared with "album + title" too, and a recording by another performer gets a lower score.
 sub score {
 	my ($want, $have) = @_;
 
@@ -150,14 +150,14 @@ sub score {
 		my $combined = title_score($want->{title}, "$have->{album} $have->{title}");
 		$title = $combined if $combined > $title;
 	}
-	# Bez imena kompozitora prolazi samo potpuno isti naslov (inace "Organ Sonata No. 1" nadje Baha).
+	# Without a composer name only an identical title passes (otherwise "Organ Sonata No. 1" finds Bach).
 	return 0 if $classical && $title < EXACT && !composer_ok($want->{composer}, $have);
 
 	return $title if artist_ok($want->{artist}, $have->{artist});
 	return $classical ? $title * OTHER_PERFORMER : 0;
 }
 
-# Najbolja stavka trazene vrste: prvo trazeni izvodjac, pa ocena; pri istoj oceni ranija stavka.
+# The best item of the wanted kind: first the wanted artist, then the score; on an equal score the earlier item.
 sub best {
 	my ($want, $items, $kind) = @_;
 

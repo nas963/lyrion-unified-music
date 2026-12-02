@@ -1,9 +1,9 @@
 package Plugins::UnifiedMusic::Import::Job;
 
-# Uvoz liste iz teksta u dva koraka:
-#   extract: model izvlaci stavke i predlaze naziv (korisnik ih zatim pregleda i menja naziv),
-#   build:   pretraga nalazi pesme i pravi novu plejlistu ili dopunjuje postojecu.
-# Model, pretraga i cuvanje plejliste se ubacuju.
+# Importing a list from text in two steps:
+#   extract: the model pulls out the items and suggests a name (the user then reviews them and changes the name),
+#   build:   the search finds the tracks and makes a new playlist or adds to an existing one.
+# The model, the search and saving the playlist are injected.
 
 use strict;
 use warnings;
@@ -40,7 +40,7 @@ sub _unique_urls {
 	return \@urls;
 }
 
-# Prvi korak: { list => { name, items } } ili { error }.
+# First step: { list => { name, items } } or { error }.
 sub extract {
 	my ($args, $done) = @_;
 
@@ -74,7 +74,7 @@ sub extract {
 
 	$adapter->suggest($request, sub {
 		my ($answer) = @_;
-		# Privremena greska ili (retko) prazna lista: jos jedan pokusaj.
+		# A temporary error or (rarely) an empty list: one more try.
 		my $empty = !$answer->{error} && !@{ $answer->{list}{items} || [] };
 		return $on_list->($answer) unless $answer->{error} && $answer->{retryable} || $empty;
 		$log->('UnifiedMusic: list import, retrying: ' . ($empty ? 'empty list; answer: ' . ($answer->{raw} // '') : $answer->{error}));
@@ -82,7 +82,7 @@ sub extract {
 	});
 }
 
-# Drugi korak. $args->{target}: { name } za novu plejlistu ili { id, name } za postojecu.
+# Second step. $args->{target}: { name } for a new playlist or { id, name } for an existing one.
 sub build {
 	my ($args, $done) = @_;
 

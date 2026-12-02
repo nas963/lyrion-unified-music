@@ -5,7 +5,7 @@ use File::Temp qw(tempdir);
 use Cwd qw(abs_path);
 
 my $script = abs_path('packaging/get.sh');
-ok -f $script, 'get.sh postoji';
+ok -f $script, 'get.sh exists';
 
 sub make_release {
 	my ($uninstall_text) = @_;
@@ -31,16 +31,16 @@ sub run_get {
 {
 	my $dir = make_release();
 	my ($out, $code) = run_get($dir);
-	is $code, 0, 'uspesna instalacija';
-	like $out, qr/RAN-install\.sh/, 'pokrece install.sh';
+	is $code, 0, 'successful install';
+	like $out, qr/RAN-install\.sh/, 'runs install.sh';
 }
 
 {
 	my $dir = make_release();
 	my ($out, $code) = run_get($dir, 'uninstall');
-	is $code, 0, 'uspesno uklanjanje';
-	like $out, qr/RAN-uninstall\.sh/, 'pokrece uninstall.sh';
-	unlike $out, qr/RAN-install\.sh/, 'ne pokrece install.sh';
+	is $code, 0, 'successful removal';
+	like $out, qr/RAN-uninstall\.sh/, 'runs uninstall.sh';
+	unlike $out, qr/RAN-install\.sh/, 'does not run install.sh';
 }
 
 {
@@ -49,24 +49,24 @@ sub run_get {
 	print {$fh} ('0' x 64) . "  unifiedmusic.zip\n";
 	close $fh;
 	my ($out, $code) = run_get($dir);
-	isnt $code, 0, 'pogresan otisak prekida rad';
-	like $out, qr/check/i, 'poruka o proveri';
-	unlike $out, qr/RAN-/, 'nista se ne pokrece';
+	isnt $code, 0, 'a wrong checksum stops the run';
+	like $out, qr/check/i, 'message about the check';
+	unlike $out, qr/RAN-/, 'nothing runs';
 }
 
 {
 	my $dir = tempdir(CLEANUP => 1);
 	my ($out, $code) = run_get($dir);
-	isnt $code, 0, 'nedostupan paket prekida rad';
-	like $out, qr/download/i, 'poruka o preuzimanju';
-	unlike $out, qr/RAN-/, 'nista se ne pokrece';
+	isnt $code, 0, 'an unavailable package stops the run';
+	like $out, qr/download/i, 'message about the download';
+	unlike $out, qr/RAN-/, 'nothing runs';
 }
 
 {
 	my $dir = make_release();
-	my ($out, $code) = run_get($dir, 'nesto');
-	isnt $code, 0, 'nepoznata radnja';
-	like $out, qr/Usage/, 'uputstvo';
+	my ($out, $code) = run_get($dir, 'bogus');
+	isnt $code, 0, 'unknown action';
+	like $out, qr/Usage/, 'usage';
 }
 
 done_testing;

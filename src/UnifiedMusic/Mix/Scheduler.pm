@@ -1,6 +1,6 @@
 package Plugins::UnifiedMusic::Mix::Scheduler;
 
-# Noćni tajmer, nadoknada, jedan posao u isto vreme. Vreme i tajmer se ubacuju.
+# Nightly timer, catch-up, one job at a time. Time and the timer are injected.
 
 use strict;
 use warnings;

@@ -1,7 +1,7 @@
 package Plugins::UnifiedMusic::Mix::Prompt;
 
-# Zahtev za model i dnevni naglasak kategorije. Bez zavisnosti od Lyrion-a.
-# Tekst zahteva je sablon koji korisnik moze da izmeni u podesavanjima; oznake u {} se popunjavaju.
+# The request for the model and the daily emphasis of a category. No dependency on Lyrion.
+# The request text is a template that the user can change in the settings; the {} placeholders are filled in.
 
 use strict;
 use warnings;
@@ -14,7 +14,7 @@ my @BALANCE = (
 	'mostly lesser-known recordings',
 );
 
-# Oblik odgovora (artist, title, composer, minutes) odredjuje sema u AI::Common, pa ga sablon ne moze pokvariti.
+# The answer shape (artist, title, composer, minutes) is set by the schema in AI::Common, so the template cannot break it.
 my $SYSTEM = 'You recommend music for a personal playlist and answer only with the requested list.';
 
 my $DEFAULT = <<'END';
@@ -49,7 +49,7 @@ The decade is only the recording date: it never means older compositions, standa
 The emphasis only chooses among recordings that fit the category; never add other recordings to follow it.
 END
 
-# Oznake koje sablon moze da koristi, sa opisom za stranicu podesavanja.
+# Placeholders the template can use, with a description for the settings page.
 my @PLACEHOLDERS = (
 	[count    => 'number of suggestions requested (three times the tracks per mix)'],
 	[category => 'category name'],
@@ -69,7 +69,7 @@ sub placeholders {
 	return [map { { name => $_->[0], desc => $_->[1] } } @PLACEHOLDERS];
 }
 
-# Prazan ili podrazumevani tekst se ne cuva, pa nova verzija plugina donosi i nov podrazumevani zahtev.
+# An empty or default text is not saved, so a new plugin version also brings a new default request.
 sub custom_template {
 	my ($text) = @_;
 
@@ -107,7 +107,7 @@ sub build {
 			. "for a rock band other rock bands. A similar mood alone is not enough.\n"
 			. "Do not suggest a referenced recording itself; a referenced artist may appear, but most recordings\n"
 			. "must be by other artists.";
-		# Bez obicnih zanrova model posle poznatih primera lako skrene u srodno raspolozenje (arija -> kancona).
+		# Without ordinary genres the model easily drifts after well-known examples into a related mood (aria -> canzone).
 		$like .= "\nNever leave that genre to reach the number of recordings: suggest lesser-known pieces and other\n"
 			. "performers of the same genre instead. Today's emphasis below never permits another genre."
 			unless @plain;
@@ -126,25 +126,25 @@ sub build {
 
 	my $template = length($args->{template} // '') ? $args->{template} : $DEFAULT;
 	$template =~ s/\r\n?/\n/g;
-	# Prazna oznaka sama na svom redu ne ostavlja prazan red.
+	# An empty placeholder alone on its line does not leave an empty line.
 	for my $name (grep { !length $value{$_} } keys %value) {
 		$template =~ s/^[ \t]*\{\Q$name\E\}[ \t]*(?:\n|\z)//mg;
 	}
 	(my $user = $template) =~ s/\{(\w+)\}/exists $value{$1} ? $value{$1} : "{$1}"/ge;
 	$user =~ s/^\s+|\s+$//g;
 
-	# Za log: kad miks skrene, vidi se koji naglasak i decenija su tog dana izabrani.
+	# For the log: when a mix drifts, it shows which emphasis and decade were chosen that day.
 	return { system => $SYSTEM, user => $user, requested => $requested, today => "$value{emphasis}, $decade" };
 }
 
-# Stavka "Like <pesma>" umesto zanra trazi snimke slicne navedenom.
+# A "Like <track>" item instead of a genre asks for recordings similar to the given one.
 sub like_reference {
 	my ($entry) = @_;
 	return $1 if ($entry // '') =~ /^\s*like\b[\s:]*(\S.*?)\s*$/i;
 	return undef;
 }
 
-# Dopunski zahtev kada je model vratio premalo predloga: isti uslovi, bez vec predlozenih.
+# A follow-up request when the model returned too few suggestions: the same conditions, without the ones already suggested.
 sub more {
 	my ($prompt, $previous, $missing) = @_;
 
@@ -152,7 +152,7 @@ sub more {
 	my $user = "$prompt->{user}\n\n"
 		. "You already suggested these recordings, do not repeat any of them: $known.\n"
 		. "Now suggest $missing more different recordings that follow all the rules above.\n"
-		# Posle mnogo predloga model popunjava listu poznatim delima srodnog zanra (ECM -> bebop standardi).
+		# After many suggestions the model fills the list with well-known works of a related genre (ECM -> bebop standards).
 		. "Each one must fit the category exactly as defined above, as well as the first recordings did.\n"
 		. "Fewer recordings are better than recordings outside the category: if you run out, return fewer.";
 	return { system => $prompt->{system}, user => $user, requested => $missing };

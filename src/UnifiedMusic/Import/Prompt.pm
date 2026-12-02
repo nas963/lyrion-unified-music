@@ -1,7 +1,7 @@
 package Plugins::UnifiedMusic::Import::Prompt;
 
-# Zahtev za model koji iz teksta (npr. Gemini opis YouTube videa) izvlaci albume i pesme.
-# Bez zavisnosti od Lyrion-a.
+# Request for a model that pulls albums and tracks out of a text (for example a Gemini description of a YouTube video).
+# No dependency on Lyrion.
 
 use strict;
 use warnings;
@@ -98,7 +98,7 @@ sub _clean {
 	return $text;
 }
 
-# Odgovor modela -> { name, items } ili undef ako odgovor nije ispravan.
+# Model answer -> { name, items }, or undef if the answer is not valid.
 sub parse {
 	my ($text) = @_;
 
@@ -138,7 +138,7 @@ sub parse {
 	my $name = _clean($data->{name});
 	$name = substr($name, 0, 60) if length $name > 60;
 	my %result = (list => { name => $name, items => \@items });
-	# Za dijagnostiku kada model ne vrati nista upotrebljivo.
+	# For diagnostics when the model returns nothing usable.
 	$result{raw} = substr($text, 0, 400) unless @items;
 	return \%result;
 }

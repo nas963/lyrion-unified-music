@@ -1,4 +1,4 @@
-# Snima stvarne odgovore servera u tests/fixtures. Samo citanje, bez promene stanja plejera.
+# Records real server answers into tests/fixtures. Read only, no change to the player state.
 param(
     [Parameter(Mandatory)][string]$Server,
     [Parameter(Mandatory)][string]$Player,
@@ -21,7 +21,7 @@ function Open([string]$itemId, [int]$count) {
 }
 function Child($menu, [string]$text) {
     $found = $menu.item_loop | Where-Object text -eq $text
-    if (-not $found) { throw "Nije nadjeno: $text" }
+    if (-not $found) { throw "Not found: $text" }
     $found.actions.go.params.item_id
 }
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Kopira plugin i testove u ~/unifiedmusic-test na serveru i pokrece ih.
-# Zivi plugin i Lyrion se ne diraju.
+# Copies the plugin and the tests into ~/unifiedmusic-test on the server and runs them.
+# The live plugin and Lyrion are not touched.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

@@ -1,6 +1,6 @@
 /**
- * Unified Music: dodaci za originalni Material Skin.
- * Ucitava ih custom.js koji postavlja plugin UnifiedMusic.
+ * Unified Music: add-ons for the original Material Skin.
+ * Loaded by the custom.js that the UnifiedMusic plugin sets up.
  */
 'use strict';
 
@@ -154,7 +154,7 @@ function playCommandFor(version) {
     return ["globalsearch", "playlist", "play", "item_id:" + play.item_id];
 }
 
-/* Ispod je veza sa Material-om; koristi njegove globalne objekte. */
+/* Below is the link to Material; it uses its global objects. */
 
 function unifiedBrowserOptions() {
     function emblemFor(source) {
@@ -184,7 +184,7 @@ function unifiedOpenVersions(view, item) {
                              { items: items, subtitle: items.length + (1==items.length ? " version" : " versions"), baseActions: [], canUseGrid: false, jumplist: [], allowHoverBtns: true });
 }
 
-// Pretraga traje duze od odlaganja unosa, pa isti pojam ne sme da je ponisti.
+// A search takes longer than the input delay, so the same term must not cancel it.
 function unifiedKeepCurrentSearch(term, currentStr, searching) {
     return !!searching && undefined!=term && term.trim().replace(/\s+/g, " ")==currentStr;
 }
@@ -302,7 +302,7 @@ function trackActionCommand(cmd, url) {
     return ["playlist", cmd, url];
 }
 
-/* Ispod je veza sa Material-om; koristi njegove globalne objekte. */
+/* Below is the link to Material; it uses its global objects. */
 
 function mixActionIds() {
     return { play: PLAY_ACTION, insert: INSERT_ACTION, add: ADD_ACTION, addToPlaylist: ADD_TO_PLAYLIST_ACTION, save: MIX_SAVE_ACTION,
@@ -448,7 +448,7 @@ function mixHandleAction(view, act, item) {
     }
 }
 
-/* Uvoz liste iz teksta (npr. Gemini opis YouTube videa). */
+/* Importing a list from text (for example a Gemini description of a YouTube video). */
 
 const IMPORT_POLL_MS = 2000;
 
@@ -520,7 +520,7 @@ function importPlayCommand(cmd, id, index) {
     return command;
 }
 
-// Lyrion cita vrednost parametra samo do kraja reda; tekst ide URI-kodiran.
+// Lyrion reads a parameter value only up to the end of the line; the text goes URI-encoded.
 function importRunCommandFor(text) {
     return ["unifiedmusic", "import", "run", "encoding:uri", "text:" + encodeURIComponent(text)];
 }
@@ -529,7 +529,7 @@ function importCleanName(name) {
     return String(undefined==name ? "" : name).replace(/\s+/g, " ").trim();
 }
 
-// target: { name } za novu plejlistu ili { id, name } za postojecu.
+// target: { name } for a new playlist or { id, name } for an existing one.
 function importContinueCommand(target) {
     let command = ["unifiedmusic", "import", "continue", "encoding:uri"];
     if (undefined!=target.id && ""!==target.id) {
@@ -576,7 +576,7 @@ function importFold(text) {
     return String(undefined==text ? "" : text).toLowerCase().replace(/đ/g, "dj").normalize("NFKD").replace(/[̀-ͯ]/g, "");
 }
 
-// Filter liste uvoza: sve reci moraju postojati u nazivu, datumu ili izvodjacima/naslovima liste.
+// Import list filter: every word must exist in the name, the date or the list's artists/titles.
 function importFilterItems(items, term) {
     let words = importFold(term).split(/\s+/).filter(function (w) { return w.length>0; });
     if (0==words.length) {
@@ -591,7 +591,7 @@ function importFilterItems(items, term) {
     });
 }
 
-/* Ispod je veza sa Material-om; koristi njegove globalne objekte. */
+/* Below is the link to Material; it uses its global objects. */
 
 let TOP_IMPORT_ID;
 let importPollTimer;
@@ -613,7 +613,7 @@ function importShow(view, title, id, items, subtitle, current) {
     if (undefined!=page.importId) {
         view.tbarActions = [ADD_ACTION, INSERT_ACTION, PLAY_ACTION];
     } else if (page.importList) {
-        // Lupa u traci; Material-ovo polje za pretragu na ovoj strani filtrira listu.
+        // Magnifier in the toolbar; Material's search field on this page filters the list.
         view.tbarActions = [SEARCH_LIST_ACTION];
     }
 }
@@ -744,8 +744,8 @@ function importElement(tag, style, text) {
     return el;
 }
 
-// Prozor za uvoz u dva koraka: tekst -> AI -> pregled (naziv, nova ili postojeca plejlista) -> pretraga.
-// Material nema visestruki unos u svojim dijalozima, pa je prozor napravljen ovde.
+// A two-step import window: text -> AI -> review (name, new or existing playlist) -> search.
+// Material has no multi-line input in its dialogs, so the window is built here.
 function importDialog(view) {
     let overlay = importElement("div", "position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center");
     let box = importElement("div", "background:var(--popup-background-color, #fff);color:var(--text-color, #000);width:calc(100% - 32px);max-width:680px;max-height:calc(100% - 32px);" +
@@ -758,7 +758,7 @@ function importDialog(view) {
     let text = importElement("textarea", field + ";min-height:220px;resize:vertical");
     text.placeholder = "1. Jackson Browne - \"Linda Paloma\" ...";
 
-    // Pregled posle AI koraka.
+    // Review after the AI step.
     let review = importElement("div", "display:none;flex-direction:column;gap:10px");
     let label = "font-size:13px;opacity:0.7";
     let choice = importElement("div", "display:flex;gap:16px;flex-wrap:wrap");
@@ -792,7 +792,7 @@ function importDialog(view) {
     buttons.append(cancel, back, show, primary);
     box.append(title, hint, text, review, status, buttons);
     overlay.appendChild(box);
-    // Tamna tema se ne vidi u promenljivama korena, pa se boja i font uzimaju sa Material liste.
+    // The dark theme is not visible in the root variables, so the color and font are taken from the Material list.
     let sample = document.querySelector(".v-list__tile__title") || document.querySelector(".v-toolbar__title");
     if (sample) {
         let look = getComputedStyle(sample);
@@ -881,7 +881,7 @@ function importDialog(view) {
         }
     };
 
-    // Kraj posla na serveru: pregled posle AI koraka ili rezultat posle pretrage.
+    // End of the job on the server: review after the AI step, or the result after the search.
     let finished = function (state) {
         if (state.review) {
             if (closed) {
@@ -961,7 +961,7 @@ function importDialog(view) {
 
     document.body.appendChild(overlay);
     setMode("busy", "…");
-    // Nastavak zapocetog uvoza: posao u toku ili lista koja ceka potvrdu.
+    // Continuing an import that was started: a job in progress or a list waiting for confirmation.
     lmsCommand("", ["unifiedmusic", "import", "status"]).then(({data}) => {
         let state = data.result || {};
         if (state.running) {
@@ -979,7 +979,7 @@ function importDialog(view) {
     });
 }
 
-// Prati posao na serveru; kada se zavrsi, javlja stanje i osvezava listu uvoza ako je otvorena.
+// Follows the job on the server; when it finishes, reports the state and refreshes the import list if it is open.
 function importPoll(onProgress, onDone, view) {
     if (undefined!=importPollTimer) {
         clearTimeout(importPollTimer);
@@ -1002,7 +1002,7 @@ function importPoll(onProgress, onDone, view) {
     importPollTimer = setTimeout(tick, IMPORT_POLL_MS);
 }
 
-/* Veza sa originalnim Material Skin-om. Ako nesto nedostaje, Material radi bez naših dodataka. */
+/* Link to the original Material Skin. If something is missing, Material works without our add-ons. */
 
 const LMS_UNIFIED_SEARCH_TIMEOUT = 15000;
 const UNIFIED_LOCAL_EMBLEM = { name: "folder-local", bgnd: "#607d8b", color: "#fff" };
@@ -1109,7 +1109,7 @@ function unifiedPatchSearchField() {
     };
 }
 
-// Na strani "Imported lists" Material-ovo polje "Search within list" filtrira listu umesto skakanja na pogodak.
+// On the "Imported lists" page Material's "Search within list" field filters the list instead of jumping to a hit.
 function unifiedPatchSearchList() {
     let ctor = Vue.options.components["lms-search-list"];
     if (!ctor || !ctor.options || !ctor.options.methods || !ctor.options.methods.textChanged || !ctor.options.methods.searchNow) {
@@ -1238,7 +1238,7 @@ function unifiedPatchView(view) {
     }
     view.unifiedPatched = true;
 
-    // Zatvaranje pretrage na strani uvoza vraca celu listu.
+    // Closing the search on the import page brings back the whole list.
     view.$watch("searchActive", function (value) {
         if (2!=value && importOnListPage(view) && undefined!=view.importFilter && ""!=view.importFilter) {
             importApplyFilter(view, "");

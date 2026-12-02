@@ -36,27 +36,27 @@ sub run_search {
 {
 	my @commands;
 	my $done = run_search(fake_run(\@commands), { library_id => 'lib1' });
-	is scalar @$done, 1, 'done jednom';
-	is_deeply $done->[0]{missing}, [], 'nista ne nedostaje';
+	is scalar @$done, 1, 'done once';
+	is_deeply $done->[0]{missing}, [], 'nothing is missing';
 	my $items = $done->[0]{items};
 
 	my ($album) = grep { $_->{kind} eq 'album' && $_->{play}{album_id} == 17581 } grep { $_->{kind} eq 'album' } @$items;
 	ok $album, 'album 17581';
-	is $album->{year}, 1959, 'godina';
-	is $album->{source}, 'local', 'izvor';
-	is $album->{artist}, 'Miles Davis', 'izvodjac';
-	like $album->{image}, qr{^/music/.+/cover$}, 'omot';
+	is $album->{year}, 1959, 'year';
+	is $album->{source}, 'local', 'source';
+	is $album->{artist}, 'Miles Davis', 'artist';
+	like $album->{image}, qr{^/music/.+/cover$}, 'cover';
 
 	my ($zero) = grep { $_->{kind} eq 'album' && $_->{play}{album_id} == 17717 } @$items;
-	ok $zero, 'album sa godinom 0';
-	ok !exists $zero->{year}, 'godina 0 se izostavlja';
+	ok $zero, 'album with year 0';
+	ok !exists $zero->{year}, 'year 0 is left out';
 
 	my ($track) = grep { $_->{kind} eq 'track' } @$items;
-	is $track->{format}, 'flc', 'format pesme';
-	is $track->{samplerate}, 44100, 'samplerate pesme';
-	is $track->{samplesize}, 16, 'samplesize pesme';
+	is $track->{format}, 'flc', 'track format';
+	is $track->{samplerate}, 44100, 'track samplerate';
+	is $track->{samplesize}, 16, 'track samplesize';
 	ok $track->{play}{track_id}, 'track_id';
-	like $track->{url}, qr{^file:///}, 'pesma ima url';
+	like $track->{url}, qr{^file:///}, 'the track has a url';
 
 	my ($artist) = grep { $_->{kind} eq 'artist' } @$items;
 	ok $artist->{play}{artist_id}, 'artist_id';
@@ -64,7 +64,7 @@ sub run_search {
 	ok $playlist->{play}{playlist_id}, 'playlist_id';
 
 	my ($albums) = grep { $_->[0] eq 'albums' && grep({ /^search:/ } @$_) } @commands;
-	ok scalar(grep { $_ eq 'library_id:lib1' } @$albums), 'library_id se prosledjuje';
+	ok scalar(grep { $_ eq 'library_id:lib1' } @$albums), 'library_id is passed on';
 }
 
 {
@@ -92,10 +92,10 @@ sub run_search {
 	};
 	my $done = run_search($run);
 	my %album = map { $_->{play}{album_id} => $_ } grep { $_->{kind} eq 'album' } @{ $done->[0]{items} };
-	is $album{1}{format}, 'dsf', 'duplikat dobija format';
-	is $album{2}{samplerate}, 2822400, 'duplikat dobija samplerate';
-	ok !exists $album{3}{format}, 'album bez duplikata nema format';
-	is scalar(grep { grep({ /^album_id:/ } @$_) } @commands), 2, 'upit samo za duplikate';
+	is $album{1}{format}, 'dsf', 'the duplicate gets a format';
+	is $album{2}{samplerate}, 2822400, 'the duplicate gets a samplerate';
+	ok !exists $album{3}{format}, 'an album without duplicates has no format';
+	is scalar(grep { grep({ /^album_id:/ } @$_) } @commands), 2, 'query only for duplicates';
 }
 
 {
@@ -105,14 +105,14 @@ sub run_search {
 	};
 	my $done = run_search(fake_run([], override => $override));
 	my ($work) = grep { $_->{kind} eq 'other' && $_->{list} eq 'works' } @{ $done->[0]{items} };
-	is $work->{play}{work_id}, 77, 'delo koristi work_id';
-	is $work->{title}, 'Symphony No. 5', 'naslov dela';
+	is $work->{play}{work_id}, 77, 'a work uses work_id';
+	is $work->{title}, 'Symphony No. 5', 'work title';
 }
 
 {
 	my $done = run_search(fake_run([], fail => 1));
-	is scalar @$done, 1, 'greska: done jednom';
-	is_deeply $done->[0], { items => [], missing => ['local'] }, 'greska: missing';
+	is scalar @$done, 1, 'error: done once';
+	is_deeply $done->[0], { items => [], missing => ['local'] }, 'error: missing';
 }
 
 {
@@ -120,9 +120,9 @@ sub run_search {
 	my $row = { id => 1, title => 'Tubular Bells', artist => 'Mike Oldfield', url => 'file:///cd', duration => '2677.5' };
 	my $done = run_search(fake_run(\@commands, override => { tracks => { titles_loop => [$row] } }));
 	my ($track) = grep { $_->{kind} eq 'track' } @{ $done->[0]{items} };
-	is $track->{duration}, 2677.5, 'trajanje pesme';
+	is $track->{duration}, 2677.5, 'track duration';
 	my ($cmd) = grep { $_->[0] eq 'tracks' } @commands;
-	ok scalar(grep { /^tags:.*d/ } @$cmd), 'trazi trajanje';
+	ok scalar(grep { /^tags:.*d/ } @$cmd), 'asks for the duration';
 }
 
 done_testing;

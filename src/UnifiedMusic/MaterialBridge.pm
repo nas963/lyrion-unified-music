@@ -1,6 +1,6 @@
 package Plugins::UnifiedMusic::MaterialBridge;
 
-# Blok koji Material-ov custom.js ucitava nasu skriptu. Bez zavisnosti od Lyrion-a.
+# The block through which Material's custom.js loads our script. No dependency on Lyrion.
 
 use strict;
 use warnings;

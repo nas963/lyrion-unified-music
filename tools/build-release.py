@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Pravi paket za instalaciju: python build-release.py <verzija>
+"""Builds the installation package: python build-release.py <version>
 
-Rezultat je folder dist/ sa unifiedmusic.zip (prva instalacija preko get.sh), njegovim otiskom, skriptom
-get.sh i UnifiedMusic-<verzija>.zip (samo plugin, za Lyrion-ov repozitorijum), i repo.xml u korenu repoa
-(GitHub Pages: https://nas963.github.io/lyrion-unified-music/repo.xml). Preko repo.xml Lyrion sam azurira
-plugin; commit-uje se repo.xml bas onog zip-a koji se objavljuje (svaki build menja SHA-1).
+The result is the dist/ folder with unifiedmusic.zip (first installation via get.sh), its checksum, the script
+get.sh and UnifiedMusic-<version>.zip (plugin only, for the Lyrion repository), and repo.xml in the repo root
+(GitHub Pages: https://nas963.github.io/lyrion-unified-music/repo.xml). Through repo.xml Lyrion updates the
+plugin itself; the repo.xml of exactly the zip being published is committed (every build changes the SHA-1).
 """
 import hashlib
 import pathlib
@@ -18,7 +18,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 PLUGIN = ROOT / 'src' / 'UnifiedMusic'
 NAME = 'UnifiedMusic'
 GITHUB = 'https://github.com/nas963/lyrion-unified-music'
-# Vreme pravljenja, ne fiksni datum: LMS osvezava kes stringova samo kad strings.txt postane noviji.
+# Build time, not a fixed date: LMS refreshes its strings cache only when strings.txt becomes newer.
 BUILD_TIME = time.localtime()[:6]
 TEXT_SUFFIXES = {'','.pm', '.txt', '.html', '.js', '.xml', '.sh', '.md', '.svg'}
 
@@ -26,7 +26,7 @@ TEXT_SUFFIXES = {'','.pm', '.txt', '.html', '.js', '.xml', '.sh', '.md', '.svg'}
 def lf_bytes(path):
     data = path.read_bytes()
     if path.suffix in TEXT_SUFFIXES and b'\r' in data:
-        raise SystemExit(f'CRLF u fajlu: {path}')
+        raise SystemExit(f'CRLF in file: {path}')
     return data
 
 
@@ -38,7 +38,7 @@ def main():
     dist = ROOT / 'dist'
     dist.mkdir(exist_ok=True)
     top = f'unifiedmusic-{version}'
-    # Stalan naziv omogucava adresu /releases/latest/download/unifiedmusic.zip.
+    # A fixed name makes the address /releases/latest/download/unifiedmusic.zip possible.
     target = dist / 'unifiedmusic.zip'
     with zipfile.ZipFile(target, 'w', zipfile.ZIP_DEFLATED) as out:
         for name in ('install.sh', 'uninstall.sh', 'lms-repo.py', 'README.md', 'README.en.md'):
@@ -58,7 +58,7 @@ def main():
     (dist / 'get.sh').write_bytes(lf_bytes(ROOT / 'packaging' / 'get.sh'))
     print(target)
 
-    # Zip za Lyrion-ov repozitorijum: folder UnifiedMusic/ (isti fajlovi kao u paketu), i repo.xml
+    # Zip for the Lyrion repository: the UnifiedMusic/ folder (the same files as in the package), and repo.xml
     lms_zip = dist / f'{NAME}-{version}.zip'
     with zipfile.ZipFile(lms_zip, 'w', zipfile.ZIP_DEFLATED) as out:
         for rel, data in plugin_files + [('LICENSE', lf_bytes(ROOT / 'LICENSE'))]:
@@ -98,7 +98,7 @@ NL = chr(10)
 
 
 def strings(key):
-    """Tekst jednog kljuca iz strings.txt, po jeziku."""
+    """Text of one key from strings.txt, by language."""
     out, cur = {}, None
     for line in (PLUGIN / 'strings.txt').read_text(encoding='utf-8').splitlines():
         if line and not line[0].isspace():

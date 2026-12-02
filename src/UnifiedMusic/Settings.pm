@@ -62,7 +62,7 @@ sub handler {
 	my $stored = { map { $_ => $prefs->get($_) } qw(primarySource trackCount model runTime timeZone anthropicKey openaiKey mixPrompt) };
 	my $categories = [map { { %$_, original => $_->{name} } } @{ $prefs->get('categories') || [] }];
 
-	# Posle neuspelog cuvanja prikazuje se ono sto je korisnik uneo.
+	# After a failed save, what the user entered is shown.
 	if ($params->{saveSettings} && $params->{warning}) {
 		$stored->{primarySource} = $params->{umPrimarySource};
 		$stored->{trackCount} = $params->{umTrackCount};

@@ -32,41 +32,41 @@ sub setup {
 	my ($search, $sources, $delays) = setup(local => hit('local', 'file:///a'), qobuz => hit('qobuz', 'q://1'));
 	my @out;
 	$search->search('A T', sub { push @out, $_[0] }, $key);
-	is $sources->{qobuz}{calls}, 0, 'lokalni pogodak ne zove servis';
-	is scalar @$delays, 0, 'bez servisa nema pauze';
-	is $out[0]{tracks}[0]{versions}[0]{url}, 'file:///a', 'lokalna pesma';
+	is $sources->{qobuz}{calls}, 0, 'a local hit does not call the service';
+	is scalar @$delays, 0, 'no service, no pause';
+	is $out[0]{tracks}[0]{versions}[0]{url}, 'file:///a', 'local track';
 }
 
 {
 	my ($search, $sources, $delays) = setup(tidal => hit('tidal', 't://1'));
 	my @out;
 	$search->search('A T', sub { push @out, $_[0] }, $key);
-	is $sources->{qobuz}{calls}, 1, 'zove qobuz';
-	is $sources->{tidal}{calls}, 1, 'zove tidal';
-	is scalar @$delays, 2, 'pauza posle svakog servisa';
-	is $out[0]{tracks}[0]{versions}[0]{source}, 'tidal', 'pogodak sa tidal';
+	is $sources->{qobuz}{calls}, 1, 'calls qobuz';
+	is $sources->{tidal}{calls}, 1, 'calls tidal';
+	is scalar @$delays, 2, 'a pause after each service';
+	is $out[0]{tracks}[0]{versions}[0]{source}, 'tidal', 'hit from tidal';
 }
 
 {
 	my ($search, $sources) = setup(qobuz => hit('qobuz', 'q://1'), tidal => hit('tidal', 't://1'), order => [qw(tidal local qobuz)]);
 	my @out;
 	$search->search('A T', sub { push @out, $_[0] }, $key);
-	is $sources->{local}{calls}, 0, 'staje na prvom izvoru po redosledu';
-	is $out[0]{tracks}[0]{versions}[0]{source}, 'tidal', 'primarni izvor';
+	is $sources->{local}{calls}, 0, 'stops at the first source in order';
+	is $out[0]{tracks}[0]{versions}[0]{source}, 'tidal', 'primary source';
 }
 
 {
 	my ($search) = setup();
 	my @out;
 	$search->search('A T', sub { push @out, $_[0] }, $key);
-	is_deeply $out[0], { tracks => [] }, 'bez pogotka';
+	is_deeply $out[0], { tracks => [] }, 'no hit';
 }
 
 {
 	my @commands;
 	my $run = sub { my ($c, $cmd, $cb) = @_; push @commands, $cmd->[0]; $cb->({}) };
 	Plugins::UnifiedMusic::Source::Local->new(run => $run, only => 'track')->search('x', {}, sub {});
-	is_deeply \@commands, ['tracks'], 'lokalno samo pesme';
+	is_deeply \@commands, ['tracks'], 'local tracks only';
 }
 
 {
@@ -81,7 +81,7 @@ sub setup {
 		$cb->({ item_loop => [] });
 	};
 	Plugins::UnifiedMusic::Source::Service->new(service => 'qobuz', run => $run, only => 'track')->search('x', { client => 'c' }, sub {});
-	is_deeply \@opened, ['Songs'], 'servis otvara samo pesme';
+	is_deeply \@opened, ['Songs'], 'the service opens only tracks';
 }
 
 {
@@ -93,8 +93,8 @@ sub setup {
 	);
 	my @out;
 	$search->search('A T', sub { push @out, $_[0] }, $key);
-	is $out[0]{tracks}[0]{versions}[0]{url}, 't://1', 'servis bez plugina se preskace';
-	is scalar @delays, 1, 'pauza samo posle stvarnog servisa';
+	is $out[0]{tracks}[0]{versions}[0]{url}, 't://1', 'a service without a plugin is skipped';
+	is scalar @delays, 1, 'a pause only after a real service';
 }
 
 done_testing;

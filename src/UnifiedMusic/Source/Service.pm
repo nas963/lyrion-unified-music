@@ -1,7 +1,7 @@
 package Plugins::UnifiedMusic::Source::Service;
 
-# Qobuz i TIDAL kroz njihove registracije u globalsearch-u.
-# Tekstualni format je opisan u specifikaciji, sekcija 6.
+# Qobuz and TIDAL via their registrations in globalsearch.
+# The text format is described in the specification, section 6.
 
 use strict;
 use warnings;
@@ -43,7 +43,7 @@ sub parse_text {
 	return { title => $title, artist => $detail };
 }
 
-# Vrsta stavke kada servis vrati spljosten meni (samo jedna kategorija ima pogotke).
+# The item kind when a service returns a flattened menu (only one category has hits).
 sub classify_flat {
 	my ($entry) = @_;
 
@@ -81,7 +81,7 @@ sub _to_item {
 
 	my $url = $entry->{presetParams} ? $entry->{presetParams}{favorites_url} : undef;
 	$item{play} = ($url && ($type eq 'album' || $type eq 'track')) ? { url => $url } : { item_id => _item_id($entry) };
-	# Uvoz liste otvara album kroz globalsearch da bi dobio njegove pesme.
+	# List import opens an album via globalsearch to get its tracks.
 	$item{browse} = _item_id($entry) if $type eq 'album' && defined _item_id($entry);
 
 	return \%item;
@@ -149,7 +149,7 @@ sub _read_lists {
 		my $label = $type eq 'album' ? $SERVICES{$service}{album} : $COMMON_MENUS{$type};
 		my $id = _find_id($menu, $label);
 		if (!defined $id) {
-			# Servis izostavlja kategorije bez pogodaka.
+			# A service leaves out categories without hits.
 			$complete->();
 			next;
 		}

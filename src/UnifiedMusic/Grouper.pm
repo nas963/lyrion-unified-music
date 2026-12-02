@@ -1,6 +1,6 @@
 package Plugins::UnifiedMusic::Grouper;
 
-# Spaja stavke u grupe verzija i odredjuje redosled. Bez zavisnosti od Lyrion-a.
+# Joins items into version groups and sets the order. No dependency on Lyrion.
 
 use strict;
 use warnings;

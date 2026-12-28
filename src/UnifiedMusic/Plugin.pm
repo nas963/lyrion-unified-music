@@ -70,8 +70,6 @@ sub initPlugin {
 	}
 	$prefs->init({ categories => [], trackCount => 30, runTime => '04:00', timeZone => 'Europe/Belgrade', model => 'claude-haiku-5-5' });
 
-	_install_material_bridge();
-
 	$store = Plugins::UnifiedMusic::Mix::Store->new(dir => catdir(Slim::Utils::Prefs::dir(), 'unifiedmusic', 'mixes'));
 	$history = Plugins::UnifiedMusic::Import::History->new(file => catdir(Slim::Utils::Prefs::dir(), 'unifiedmusic', 'imports.json'));
 	eval { $history->compact; 1 } or $log->error("UnifiedMusic: merging the import history failed: $@");
@@ -114,31 +112,21 @@ sub initPlugin {
 	_set_timer($START_DELAY, sub { $scheduler->start });
 }
 
-# Puts our block into custom.js and the icon into Material's user folders.
-sub _install_material_bridge {
+# Has Material Skin load our script, and puts the icon into its user folder. Material is loaded by now.
+sub postinitPlugin {
 	my $folder = catdir(Slim::Utils::Prefs::dir(), 'material-skin');
 	my $images = catdir($folder, 'images');
-	my $custom = catdir($folder, 'custom.js');
 
 	eval {
 		make_path($images);
 
-		my $current = '';
-		if (open my $in, '<:raw', $custom) {
-			local $/;
-			$current = <$in>;
-		}
-		my $merged = Plugins::UnifiedMusic::MaterialBridge::merge_custom_js($current);
-		if ($merged ne $current) {
-			open my $out, '>:raw', $custom or die "$custom: $!";
-			print {$out} $merged;
-			close $out or die "$custom: $!";
-		}
+		Plugins::UnifiedMusic::MaterialBridge::load($folder);
 
 		copy(catdir(dirname(__FILE__), 'HTML', 'EN', 'plugins', 'UnifiedMusic', 'material', 'folder-local.svg'),
 			catdir($images, 'folder-local.svg')) or die "folder-local.svg: $!";
 		1;
 	} or $log->error("Material Skin additions not installed: $@");
+	return;
 }
 
 sub rename_category {

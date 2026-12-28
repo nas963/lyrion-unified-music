@@ -23,7 +23,7 @@ Alternatively, on a Debian/Ubuntu server with the `lyrionmusicserver` package, o
 curl -fsSL https://github.com/nas963/lyrion-unified-music/releases/latest/download/get.sh | sudo bash
 ```
 
-Material Skin itself is not modified: the plugin adds one block to its `custom.js` that loads the add-ons. If a new Material Skin version changes something the add-ons rely on, Material keeps working without the add-ons until a new release of this package is out.
+Material Skin itself is not modified: Material 6.5.1 and newer loads the add-ons from the plugin; for an older version the plugin adds one block to its `custom.js`. If a new Material Skin version changes something the add-ons rely on, Material keeps working without the add-ons until a new release of this package is out.
 
 ## Setup
 In Lyrion, open Settings → Plugins → **Unified Music** and enter:
